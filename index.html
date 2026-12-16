@@ -98,11 +98,14 @@
     display:flex;flex-direction:column;box-shadow:4px 0 30px rgba(0,0,0,.35)}
   #drawer.open{transform:none}
   #drawer header{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 14px;border-bottom:1px solid #e3e8ee}
-  #drawer header h2{margin:0;font-size:17px;flex:1}
-  #crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:6px 10px;border-bottom:1px solid #eef1f5}
+  #drawer header h2{margin:0;font-size:17px;flex:1;text-align:center;padding-left:40px}
+  #crumbs{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px;padding:6px 10px;border-bottom:1px solid #eef1f5}
+  #crumbs:empty{display:none}
   #crumbs button{border:0;background:#eef2f7;border-radius:7px;padding:5px 9px;font:inherit;font-size:13.5px;cursor:pointer}
-  #fileList{flex:1 1 0;min-height:0;overflow-x:auto;overflow-y:hidden;padding:6px 8px;display:grid;grid-auto-flow:column;
-    grid-template-rows:repeat(auto-fill,32px);grid-auto-columns:max-content;column-gap:10px;align-content:start}
+  #fileList{flex:1 1 0;min-height:0;overflow-x:auto;overflow-y:hidden;padding:12px 8px 8px}
+  /* centered list view: one column in the middle; more columns side by side when there are many titles */
+  #fileGrid{display:grid;grid-auto-flow:column;grid-template-rows:repeat(auto-fill,32px);grid-auto-columns:max-content;column-gap:28px;
+    height:100%;width:max-content;margin:0 auto;align-content:start}
   #fileList::-webkit-scrollbar{height:14px}
   #fileList::-webkit-scrollbar-track{background:#eef2f6}
   #fileList::-webkit-scrollbar-thumb{background:#a9b8c8;border-radius:8px;border:3px solid #eef2f6}
@@ -200,7 +203,7 @@
 <aside id="drawer">
   <header><h2>Lessons</h2><button class="closeX" id="drawerClose" title="Close">×</button></header>
   <div id="crumbs"></div>
-  <div id="fileList"></div>
+  <div id="fileList"><div id="fileGrid"></div></div>
 </aside>
 
 <div class="pop" id="addPagePop"></div>
@@ -1272,13 +1275,13 @@ async function openSavedFolder() {
   openDrawer(); listFolder();
 }
 async function listFolder() {
-  const list = $('#fileList'), crumbs = $('#crumbs');
+  const list = $('#fileGrid'), crumbs = $('#crumbs');
   crumbs.innerHTML = ''; list.innerHTML = '<div class="msg">Loading…</div>';
   folderStack.forEach((h, i) => {
     const b = document.createElement('button'); b.textContent = (i ? '› ' : '') + h.name;
     b.onclick = () => { folderStack = folderStack.slice(0, i + 1); listFolder(); }; crumbs.appendChild(b);
   });
-  const change = document.createElement('button'); change.textContent = 'Change folder…'; change.style.marginLeft = 'auto';
+  const change = document.createElement('button'); change.textContent = 'Change folder…'; change.style.marginLeft = '12px';
   change.onclick = chooseFolder; crumbs.appendChild(change);
   const dir = folderStack[folderStack.length - 1];
   const dirs = [], pdfs = [];
@@ -1320,7 +1323,7 @@ function closeDrawer() { $('#drawer').classList.remove('open'); $('#scrim').clas
 async function showLessons() {
   openDrawer();
   if (folderStack.length) return listFolder();
-  const list = $('#fileList'); $('#crumbs').innerHTML = ''; list.innerHTML = '';
+  const list = $('#fileGrid'); $('#crumbs').innerHTML = ''; list.innerHTML = '';
   const saved = await idb.get('folder');
   if (FS_API) {
     if (saved) addRow(list, ICON.folder, 'Open "' + saved.name + '"', openSavedFolder);
