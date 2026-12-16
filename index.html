@@ -269,6 +269,17 @@ const S = {
   history: [], future: [], zoom: 1, layoutGen: 0, current: 0
 };
 const FS_API = 'showDirectoryPicker' in window;
+let EMBEDDED = false; try { EMBEDDED = window.self !== window.top; } catch (e) { EMBEDDED = true; }
+// Pickers fail inside a page embedded on another site (e.g. Google Sites); explain instead of doing nothing.
+function pickerFailed(err) {
+  if (err && err.name === 'AbortError') return;   // the user pressed Cancel
+  if (EMBEDDED || (err && err.name === 'SecurityError')) {
+    dialog('Open PDF Editor in its own tab', 'Your browser does not let an app inside another web page (like a Google Site) open folders or save files. Open the app in its own tab to use your notes folder.',
+      [['Cancel', false], ['Open in a new tab', true, 'primary']]).then(ok => { if (ok) window.open(location.href, '_blank', 'noopener'); });
+    return;
+  }
+  toast('Could not open the picker: ' + ((err && err.message) || err), true);
+}
 
 /* ======================= small UI helpers ======================= */
 let toastTimer;
@@ -1071,7 +1082,7 @@ async function saveCopy(flatten) {
     if (window.showSaveFilePicker) {
       busy(false);
       let h; try { h = await window.showSaveFilePicker({ suggestedName: suggested, types: [{ description: 'PDF', accept: { 'application/pdf': ['.pdf'] } }] }); }
-      catch (e) { return false; }
+      catch (e) { pickerFailed(e); return false; }
       busy(true, 'Saving…');
       const w = await h.createWritable(); await w.write(bytes); await w.close();
       if (!flatten) { S.handle = h; S.name = h.name; S.path = ''; S.key = h.name; S.knownModified = (await h.getFile()).lastModified; S.dirty = false; S.structChanged = false; S.lastSave = Date.now(); rememberRecent(); backupInk(); }
@@ -1199,7 +1210,7 @@ async function openFromHandle(handle, path) {
 }
 async function openSinglePicker() {
   if (window.showOpenFilePicker) {
-    let hs; try { hs = await window.showOpenFilePicker({ types: [{ description: 'PDF', accept: { 'application/pdf': ['.pdf'] } }] }); } catch (e) { return; }
+    let hs; try { hs = await window.showOpenFilePicker({ types: [{ description: 'PDF', accept: { 'application/pdf': ['.pdf'] } }] }); } catch (e) { pickerFailed(e); return; }
     return openFromHandle(hs[0], '');
   }
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'application/pdf,.pdf';
@@ -1209,7 +1220,7 @@ async function openSinglePicker() {
 }
 let folderStack = [];   // [{handle, name}]
 async function chooseFolder() {
-  let h; try { h = await window.showDirectoryPicker({ id: 'notes', mode: 'readwrite' }); } catch (e) { return; }
+  let h; try { h = await window.showDirectoryPicker({ id: 'notes', mode: 'readwrite' }); } catch (e) { pickerFailed(e); return; }
   await idb.set('folder', h); folderStack = [h]; openDrawer(); listFolder();
 }
 async function openSavedFolder() {
@@ -1280,6 +1291,15 @@ async function buildStart() {
     const b = document.createElement('button'); b.className = 'big' + (primary ? ' primary' : '');
     b.innerHTML = `${icon}<div>${esc(title)}${sub ? `<small>${esc(sub)}</small>` : ''}</div>`; b.onclick = fn; sb.appendChild(b);
   };
+  if (EMBEDDED) {
+    const a = document.createElement('a'); a.className = 'big primary'; a.href = location.href; a.target = '_blank'; a.rel = 'noopener';
+    a.style.textDecoration = 'none';
+    a.innerHTML = `<svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg><div>Open PDF Editor in its own tab<small>Needed to open your notes folder and save — browsers block this inside another web page</small></div>`;
+    sb.appendChild(a);
+    $('#recentWrap').innerHTML = '';
+    $('#supportNote').innerHTML = '<div class="note">This page is showing the app inside another website. To use it with your notes, open it in its own tab, or add <b>' + esc(location.origin + location.pathname) + '</b> to your bookmarks or desktop.</div>';
+    return;
+  }
   const saved = FS_API ? await idb.get('folder') : null;
   if (FS_API) {
     if (saved) big(ICON.folder, 'Open "' + saved.name + '"', 'Your notes folder', openSavedFolder, true);
