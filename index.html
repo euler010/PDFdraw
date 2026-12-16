@@ -40,6 +40,12 @@
 
   /* ---------- toolbar across the top (Settings → Toolbar) ---------- */
   body.dock-top{--dockW:0px}
+  body.dock-left #dock{left:0;right:auto !important;border-left:0;border-right:1px solid #b7c7d6}
+  body.dock-left #tabs{margin-left:var(--dockW);margin-right:var(--sbw, 23px)}
+  body.dock-left .pages{padding:16px 16px 16px calc(16px + var(--dockW))}
+  body.dock-left #start{left:var(--dockW);right:0}
+  body.dock-left #drawer{left:var(--dockW);right:var(--sbw, 23px);transform:translateX(calc(-100% - var(--dockW) - 20px))}
+  body.dock-left #drawer.show,body.dock-left #drawer.open{transform:none}
   body.dock-top #app{padding-top:47px}
   body.dock-top #dock{top:0;left:0;right:0 !important;bottom:auto;width:auto;height:47px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,max-content) minmax(max-content,1fr);
     align-items:center;column-gap:10px;padding:0 10px;border-left:0;border-bottom:1px solid #b7c7d6}
@@ -1147,8 +1153,9 @@ function openColorPop(keep) {
 const dock = $('#dock');
 function placeDock() {
   document.body.classList.toggle('dock-top', prefs.dockPos === 'top');
+  document.body.classList.toggle('dock-left', prefs.dockPos === 'left');
   const sb = Math.max(0, viewer.offsetWidth - viewer.clientWidth);
-  dock.style.right = sb + 'px'; document.documentElement.style.setProperty('--sbw', sb + 'px');   // the Files panel stops at the toolbar
+  dock.style.right = prefs.dockPos === 'left' ? '' : sb + 'px'; document.documentElement.style.setProperty('--sbw', sb + 'px');   // the Files panel stops at the toolbar
 }
 window.addEventListener('resize', placeDock);
 
@@ -1865,7 +1872,7 @@ function openMore(keep) {
   srow(pop, 'Autosave', [[0, 'Off'], [1, '1 min'], [3, '3 min'], [5, '5 min']], prefs.autosave, v => { prefs.autosave = +v; prefs.save(); });
   srow(pop, 'Fingers', [['draw', 'Draw', 'Fingers draw'], ['scroll', 'Scroll', 'Fingers scroll; the pen still draws']], prefs.fingers, v => { prefs.fingers = v; prefs.save(); });
   srow(pop, 'Ink smoothing', [['off', 'Off'], ['light', 'Light'], ['more', 'More']], prefs.smooth, v => { prefs.smooth = v; prefs.save(); });
-  srow(pop, 'Toolbar', [['right', 'Right', 'Toolbar on the right side'], ['top', 'Top', 'Toolbar across the top']], prefs.dockPos, v => { prefs.dockPos = v; prefs.save(); applyDockPos(); });
+  srow(pop, 'Toolbar', [['left', 'Left', 'Toolbar on the left side'], ['top', 'Top', 'Toolbar across the top'], ['right', 'Right', 'Toolbar on the right side']], prefs.dockPos, v => { prefs.dockPos = v; prefs.save(); applyDockPos(); });
   pop.appendChild(document.createElement('hr'));
   popItem(pop, 'Clear ink on this page', () => clearInk(false), !has, moreIco('erase'));
   popItem(pop, 'Clear ink on all pages', () => clearInk(true), !has, moreIco('eraseAll'));
