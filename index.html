@@ -123,7 +123,8 @@
   #colorPop .wb{min-width:0;padding:0}
   #colorPop .wb.on svg.sq path.pen{stroke:#fff}
   #colorPop .wb svg.sq{width:100%;max-width:40px;height:30px}
-  #colorPop .wrow{padding-bottom:6px}
+  #colorPop .wrow{padding-top:10px;padding-bottom:4px}
+  #colorPop .swgrid{padding-bottom:10px}
   .wb{width:50px;height:46px;border-radius:10px;border:1px solid #d6dde6;background:#f7f9fb;display:flex;align-items:center;justify-content:center;cursor:pointer}
   .wb i{display:block;border-radius:50%;background:#223}
   .wb.on{border-color:var(--menuAccent);background:var(--menuAccent)}
@@ -1146,7 +1147,7 @@ function openPointPop() {
 function openColorPop(keep) {
   const k = optsKey(), o = prefs[k], pop = $('#colorPop');
   // thickness first: squiggle buttons drawn at the real line weight (the highlighter's in its color)
-  pop.innerHTML = '<div class="label">Thickness</div>';
+  pop.innerHTML = '';   // no headings: thickness squiggles on top, colors below
   const row = document.createElement('div'); row.className = 'wrow'; row.style.gridTemplateColumns = `repeat(${WIDTHS[k].length}, 1fr)`;
   WIDTHS[k].forEach(w => {
     const b = document.createElement('button'); b.className = 'wb' + (o.width === w ? ' on' : ''); b.title = 'Thickness ' + w;
@@ -1157,7 +1158,6 @@ function openColorPop(keep) {
     row.appendChild(b);
   });
   pop.appendChild(row);
-  pop.insertAdjacentHTML('beforeend', `<div class="label">${k === 'hl' ? 'Highlighter' : 'Pen'} color</div>`);   // the pen color is also used for lines, arrows and shapes
   const grid = document.createElement('div'); grid.className = 'swgrid';
   COLORS.filter(c => !(k === 'hl' && c === '#ffffff')).forEach(c => {
     const b = document.createElement('button'); b.className = 'sw' + (o.color === c ? ' on' : ''); b.style.background = c; b.title = COLOR_NAMES[c];
