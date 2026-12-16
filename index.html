@@ -74,6 +74,7 @@
   .page .badge{position:absolute;top:-1px;right:-1px;background:#e9eef5;color:#5b6573;font-size:12px;padding:3px 8px;border-bottom-left-radius:8px;pointer-events:none}
   #viewer.tool-eraser{cursor:cell}
   #viewer.tool-pen,#viewer.tool-hl,#viewer.tool-line,#viewer.tool-arrow,#viewer.tool-shape{cursor:crosshair}
+  #eraserRing{position:fixed;z-index:25;pointer-events:none;border-radius:50%;border:2px solid rgba(30,40,55,.75);box-shadow:0 0 0 1px rgba(255,255,255,.9),inset 0 0 0 1px rgba(255,255,255,.9);display:none;transform:translate(-50%,-50%)}
   .tools-grid{display:grid;grid-template-columns:repeat(4,64px);gap:4px;padding:0 6px 6px}
   #viewer.tool-laser{cursor:none}
   #laser{position:absolute;pointer-events:none;z-index:5}
@@ -171,7 +172,7 @@
     <button class="db opens keep" id="drawBtn" title="Drawing tools"><span class="ic"></span><b class="more"></b></button>
     <button class="db opens" id="shapeBtn" title="Shapes"><svg viewBox="0 0 24 24"><path d="M7.5 3.5l5 8.5h-10z"/><circle cx="16.5" cy="7.5" r="4"/><rect x="5" y="14" width="14" height="6.5" rx="1"/></svg><b class="more"></b></button>
     <button class="db opens keep" id="colorBtn" title="Color and thickness"><span class="dot"></span></button>
-    <button class="db" id="eraserBtn" title="Eraser (E)"><svg viewBox="0 0 24 24"><path d="M8 20h12"/><path d="M4.6 15.4l9.9-9.9a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8L11 19H8.2z"/><path d="M9 11l5 5"/></svg></button>
+    <button class="db opens" id="eraserBtn" title="Eraser (E)"><svg viewBox="0 0 24 24"><path d="M8 20h12"/><path d="M4.6 15.4l9.9-9.9a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8L11 19H8.2z"/><path d="M9 11l5 5"/></svg><b class="more"></b></button>
     <button class="db opens" id="pointBtn" title="Scroll / laser pointer"><span class="ic"></span><b class="more"></b></button>
     <div class="dsep"></div>
     <button class="db keep" id="undoBtn" title="Undo (Ctrl+Z)" disabled><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
@@ -199,9 +200,11 @@
 <div class="pop" id="colorPop"></div>
 <div class="pop" id="pointPop"></div>
 <div class="pop" id="shapePop"></div>
+<div class="pop" id="eraserPop"></div>
 <div class="pop" id="morePop"></div>
 <div id="dialog"><div class="box"><h2></h2><p></p><div class="btns"></div></div></div>
 <div id="toast"></div>
+<div id="eraserRing"></div>
 <div id="busy"><div>Working…</div></div>
 <div id="drop">Drop a PDF to open it</div>
 <canvas id="live" style="position:absolute;left:0;top:0;width:100%;height:100%;display:none"></canvas>
@@ -217,7 +220,7 @@ const viewer = $('#viewer'), pagesEl = $('#pages');
 
 /* ======================= settings ======================= */
 const prefs = (() => {
-  const defaults = { ver: 2, autosave: 1, fingers: 'draw', tool: 'pen', dock: { side: 'right', x: 34, y: null, collapsed: false }, autoFull: true,
+  const defaults = { ver: 2, eraser: 30, autosave: 1, fingers: 'draw', tool: 'pen', dock: { side: 'right', x: 34, y: null, collapsed: false }, autoFull: true,
     pen: { color: '#111111', width: 2 }, hl: { color: '#ffe600', width: 16 } };
   let v = {};
   try { v = JSON.parse(localStorage.getItem('pdfeditor.prefs') || '{}'); } catch (e) {}
@@ -639,6 +642,12 @@ async function restoreDraft(d) {
 window.addEventListener('pagehide', () => { if (S.dirty) writeDraft(); });
 function pushHistory(entry) { S.history.push(entry); if (S.history.length > 300) S.history.shift(); S.future = []; markDirty(); }
 function applyEntry(e, inverse) {
+  if (e.type === 'snap') {
+    for (const { page, before, after } of e.pages) { page.strokes = (inverse ? before : after).slice(); drawInk(page); }
+    const p0 = e.pages[0] && e.pages[0].page, i0 = S.pages.indexOf(p0);
+    if (i0 >= 0 && !p0.visible) scrollToPage(i0);
+    return;
+  }
   const add = (e.type === 'add') !== inverse; const touched = new Set();
   for (const { page, stroke } of e.items) {
     const i = page.strokes.indexOf(stroke);
@@ -697,6 +706,7 @@ function setTool(t) {
   if (DRAW_TOOLS.includes(t)) lastDraw = t; if (POINT_TOOLS.includes(t)) lastPoint = t;
   viewer.className = 'tool-' + t + (t === 'hand' ? ' hand' : ' drawing');
   if (t !== 'laser') stopLaser();
+  if (t !== 'eraser') ring.style.display = 'none';
   refreshDock();
 }
 // The color shown and chosen always belongs to the current drawing tool (pen-type tools share one; the highlighter has its own).
@@ -707,7 +717,7 @@ function refreshDock() {
   db.classList.toggle('active', DRAW_TOOLS.includes(tool));
   pb.querySelector('.ic').innerHTML = svgIcon(TOOL_ICON[lastPoint]); pb.title = TOOL_NAME[lastPoint] + ' — tap again for scroll / laser';
   pb.classList.toggle('active', POINT_TOOLS.includes(tool));
-  $('#eraserBtn').classList.toggle('active', tool === 'eraser');
+  $('#eraserBtn').classList.toggle('active', tool === 'eraser'); $('#eraserBtn').title = tool === 'eraser' ? 'Eraser — tap again for sizes' : 'Eraser (E)';
   $('#shapeBtn').classList.toggle('active', tool === 'shape'); $('#shapeBtn').title = 'Shapes — ' + SHAPE_NAME[shapeKind] + (tool === 'shape' ? ' (tap again for other shapes)' : '');
   const k = optsKey(), o = prefs[k], dot = $('#colorBtn .dot');
   const d = k === 'hl' ? 14 + o.width * 0.35 : 10 + o.width * 2.2;
@@ -728,6 +738,17 @@ function openShapePop() {
     b.innerHTML = svgIcon(SHAPE_ICON[k]) + SHAPE_NAME[k];
     b.onclick = () => { shapeKind = k; prefs.shape = k; prefs.save(); setTool('shape'); closePops(); }; grid.appendChild(b); });
   pop.appendChild(grid); openFly(pop, $('#shapeBtn'));
+}
+function openEraserPop() {
+  const pop = $('#eraserPop'), cur = prefs.eraser || 30; pop.innerHTML = '<div class="label">Eraser size</div>';
+  const row = document.createElement('div'); row.className = 'tools-row'; row.style.padding = '0 6px 6px'; row.style.alignItems = 'stretch';
+  const names = ['Tiny', 'Small', 'Medium', 'Large', 'Huge'];
+  ERASER_SIZES.forEach((d, i) => { const b = document.createElement('button'); b.className = 'fly-tool' + (d === cur ? ' on' : '');
+    const v = Math.round(8 + (d - 10) * 32 / 66);   // preview sizes 8–40 px
+    b.innerHTML = `<span style="display:block;width:${v}px;height:${v}px;border-radius:50%;border:2px solid currentColor;box-sizing:border-box"></span>${names[i]}`;
+    b.style.height = '74px'; b.style.justifyContent = 'flex-end'; b.style.paddingBottom = '8px';
+    b.onclick = () => { prefs.eraser = d; prefs.save(); refreshDock(); closePops(); }; row.appendChild(b); });
+  pop.appendChild(row); openFly(pop, $('#eraserBtn'));
 }
 function openPointPop() {
   const pop = $('#pointPop'); pop.innerHTML = '<div class="label">Pointer</div>';
@@ -797,6 +818,7 @@ function snapEnd(x1, y1, x2, y2) {
 }
 
 viewer.addEventListener('pointerdown', e => {
+  showRing(e);
   if (!S.pdf || e.target.closest('#banner')) return;
   closePops();
   if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -809,7 +831,7 @@ viewer.addEventListener('pointerdown', e => {
   e.preventDefault();
   try { viewer.setPointerCapture(e.pointerId); } catch (err) {}
   if (tool === 'laser') { startLaser(e); active = { id: e.pointerId, laser: true }; return; }
-  if (tool === 'eraser') { active = { id: e.pointerId, eraser: true, items: [] }; eraseAt(e.clientX, e.clientY); return; }
+  if (tool === 'eraser') { active = { id: e.pointerId, eraser: true, before: new Map(), lastCss: [e.clientX, e.clientY] }; eraseAt(e.clientX, e.clientY); return; }
   const p = pageAt(e.clientX, e.clientY); if (!p || !attachLive(p)) return;
   const [x, y] = toUser(p, e.clientX, e.clientY);
   const o = prefs[optsKey()];
@@ -822,7 +844,16 @@ viewer.addEventListener('pointerdown', e => {
   if (stroke.straight) stroke.paths = [[x, y, x, y]];
   queueLive();
 });
+const ring = $('#eraserRing');
+function showRing(e) {
+  if (tool !== 'eraser' || !S.pdf || e.target.closest('#banner')) { ring.style.display = 'none'; return; }
+  const d = prefs.eraser || 30;
+  Object.assign(ring.style, { display: 'block', width: d + 'px', height: d + 'px', left: e.clientX + 'px', top: e.clientY + 'px' });
+}
+viewer.addEventListener('pointerleave', () => { ring.style.display = 'none'; });
+viewer.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') ring.style.display = 'none'; });
 viewer.addEventListener('pointermove', e => {
+  showRing(e);
   if (e.pointerType === 'touch' && touches.has(e.pointerId)) {
     const prev = touches.get(e.pointerId); touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (gesture && gesture.type === 'pan') {
@@ -834,7 +865,7 @@ viewer.addEventListener('pointermove', e => {
   if (tool === 'laser' && e.pointerType === 'mouse' && !active) { addLaserPoint(e, true); return; }
   if (!active || e.pointerId !== active.id) return;
   e.preventDefault();
-  if (active.eraser) { const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e]; for (const ev of (evs.length ? evs : [e])) eraseAt(ev.clientX, ev.clientY); return; }
+  if (active.eraser) { const evs = (e.getCoalescedEvents && e.getCoalescedEvents().length) ? e.getCoalescedEvents() : [e]; for (const ev of evs) eraseAlong(ev.clientX, ev.clientY); return; }
   const { p, stroke } = active;
   if (stroke.tool === 'shape') {
     const r = p.el.getBoundingClientRect(), s0 = active.startCss;
@@ -863,7 +894,7 @@ function endPointer(e) {
   if (e.pointerType === 'touch') { touches.delete(e.pointerId); if (!touches.size) gesture = null; }
   if (!active || e.pointerId !== active.id) return;
   if (active.laser) { active = null; return; }
-  if (active.eraser) { if (active.items.length) pushHistory({ type: 'remove', items: active.items }); active = null; return; }
+  if (active.eraser) { finishErase(active); active = null; return; }
   const { p, stroke } = active; const sizeCss = active.sizeCss; active = null;
   if (liveRaf) { cancelAnimationFrame(liveRaf); liveRaf = 0; }
   clearLive();
@@ -882,17 +913,60 @@ viewer.addEventListener('pointerup', endPointer);
 viewer.addEventListener('pointercancel', e => { if (active && e.pointerId === active.id && active.stroke) { active = null; clearLive(); } endPointer(e); });
 function cancelActive() {
   if (!active) return;
-  if (active.eraser && active.items.length) pushHistory({ type: 'remove', items: active.items });
+  if (active.eraser) finishErase(active);
   if (active.stroke) clearLive();
   active = null;
 }
+// Erases only the ink under the eraser: strokes are cut into pieces where the eraser passes.
+const ERASER_SIZES = [10, 18, 30, 48, 76];   // eraser diameter in screen pixels
+function densify(path, step) {
+  const out = [path[0], path[1]];
+  for (let i = 2; i < path.length; i += 2) {
+    const x0 = path[i - 2], y0 = path[i - 1], x1 = path[i], y1 = path[i + 1], d = Math.hypot(x1 - x0, y1 - y0);
+    const n = Math.ceil(d / step);
+    for (let k = 1; k < n; k++) out.push(x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n);
+    out.push(x1, y1);
+  }
+  return out;
+}
+function cutStroke(s, x, y, r, scale) {
+  const R = r + s.width / 2, b = strokeBounds(s);
+  if (x < b[0] - R || x > b[2] + R || y < b[1] - R || y > b[3] + R) return null;
+  const step = Math.max(0.25, Math.min(R / 3, 2 / scale));
+  const pieces = []; let hit = false;
+  for (const path of s.paths) {
+    const pts = path.length > 2 ? densify(path, step) : path;
+    let cur = [];
+    for (let i = 0; i < pts.length; i += 2) {
+      if (Math.hypot(pts[i] - x, pts[i + 1] - y) <= R) { hit = true; if (cur.length >= 4) pieces.push(cur); cur = []; }
+      else cur.push(pts[i], pts[i + 1]);
+    }
+    if (cur.length >= 4 || (cur.length === 2 && path.length === 2)) pieces.push(cur);
+  }
+  if (!hit) return null;
+  return pieces.map(path => Object.assign({}, s, { id: uid(), paths: [path.map(r2)] }));
+}
 function eraseAt(cx, cy) {
   const p = pageAt(cx, cy); if (!p || !p.strokes.length) return;
-  const [x, y] = toUser(p, cx, cy), r = 14 / p.scale; let changed = false;
-  for (let i = p.strokes.length - 1; i >= 0; i--) {
-    if (strokeHit(p.strokes[i], x, y, r)) { active.items.push({ page: p, stroke: p.strokes[i] }); p.strokes.splice(i, 1); changed = true; }
+  const [x, y] = toUser(p, cx, cy), r = (prefs.eraser || 30) / 2 / p.scale;
+  let changed = false; const out = [];
+  for (const s of p.strokes) {
+    const pieces = cutStroke(s, x, y, r, p.scale);
+    if (pieces) { changed = true; out.push(...pieces); } else out.push(s);
   }
-  if (changed) drawInk(p);
+  if (!changed) return;
+  if (!active.before.has(p)) active.before.set(p, p.strokes);
+  p.strokes = out; drawInk(p);
+}
+function eraseAlong(cx, cy) {   // fills in between pointer samples so a quick swipe doesn't skip
+  const [lx, ly] = active.lastCss || [cx, cy], d = Math.hypot(cx - lx, cy - ly), step = Math.max(2, (prefs.eraser || 30) / 4);
+  const n = Math.max(1, Math.ceil(d / step));
+  for (let k = 1; k <= n; k++) eraseAt(lx + (cx - lx) * k / n, ly + (cy - ly) * k / n);
+  active.lastCss = [cx, cy];
+}
+function finishErase(a) {
+  const pages = [...a.before].map(([page, before]) => ({ page, before, after: page.strokes.slice() }));
+  if (pages.length) pushHistory({ type: 'snap', pages });
 }
 
 /* ---------- laser pointer ---------- */
@@ -1307,11 +1381,11 @@ function updateUI() {
 $('#drawBtn').onclick = () => { if (DRAW_TOOLS.includes(tool)) openDrawPop(); else { setTool(lastDraw); closePops(); } };
 $('#pointBtn').onclick = () => { if (POINT_TOOLS.includes(tool)) openPointPop(); else { setTool(lastPoint); closePops(); } };
 $('#colorBtn').onclick = () => openColorPop();
-$('#eraserBtn').onclick = () => { setTool('eraser'); closePops(); };
+$('#eraserBtn').onclick = () => { if (tool === 'eraser') openEraserPop(); else { setTool('eraser'); closePops(); } };
 // press and hold a tool button to see its choices right away
 $('#shapeBtn').onclick = () => { if (tool === 'shape') openShapePop(); else { setTool('shape'); closePops(); } };
-['drawBtn', 'pointBtn', 'shapeBtn'].forEach(id => { let t = 0; const b = $('#' + id);
-  b.addEventListener('pointerdown', () => { t = setTimeout(() => { t = -1; ({ drawBtn: openDrawPop, pointBtn: openPointPop, shapeBtn: openShapePop })[id](); }, 450); });
+['drawBtn', 'pointBtn', 'shapeBtn', 'eraserBtn'].forEach(id => { let t = 0; const b = $('#' + id);
+  b.addEventListener('pointerdown', () => { t = setTimeout(() => { t = -1; ({ drawBtn: openDrawPop, pointBtn: openPointPop, shapeBtn: openShapePop, eraserBtn: openEraserPop })[id](); }, 450); });
   b.addEventListener('pointerup', e => { if (t === -1) { e.preventDefault(); b._skip = true; } clearTimeout(t); });
   b.addEventListener('click', e => { if (b._skip) { b._skip = false; e.stopImmediatePropagation(); } }, true);
   b.addEventListener('pointerleave', () => { if (t > 0) clearTimeout(t); });
