@@ -13,7 +13,7 @@
 <style>
   :root{
     --bar:#1f2a37; --bar2:#2b3747; --barText:#e8edf3; --muted:#9fb0c3;
-    --accent:#3d8bfd; --accentSoft:rgba(61,139,253,.22);
+    --accent:#447cb5; --accentSoft:rgba(68,124,181,.22);
     --bg:#5b6573; --danger:#e5484d; --ok:#30a46c;
     --btn:58px; --dockW:47px;
   }
@@ -84,7 +84,7 @@
   .db svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   .db:hover{background:var(--dkHover)}
   .db:focus{outline:none}
-  .db.active{background:#fff;box-shadow:inset 0 0 0 2px var(--accent);color:#1458c9}
+  .db.active{background:#fff;box-shadow:inset 0 0 0 2px var(--accent);color:#2f5f91}
   .db:disabled{opacity:.3;cursor:default;background:transparent}
   .db .more{position:absolute;right:3px;bottom:3px;width:0;height:0;border-left:6px solid transparent;border-bottom:6px solid #6f8399}
   .db .dot{display:block;border-radius:50%;box-shadow:0 0 0 2px #fff,0 0 0 3px rgba(0,0,0,.3)}
@@ -130,7 +130,7 @@
   .page .links{position:absolute;inset:0;pointer-events:none}
   .page .links a{position:absolute;display:block;pointer-events:none}
   #viewer.hand .page .links a{pointer-events:auto;cursor:pointer}
-  #viewer.hand .page .links a:hover{background:rgba(61,139,253,.15);outline:2px solid rgba(61,139,253,.5)}
+  #viewer.hand .page .links a:hover{background:rgba(68,124,181,.15);outline:2px solid rgba(68,124,181,.5)}
   .page .badge{position:absolute;top:-1px;right:-1px;background:#e9eef5;color:#5b6573;font-size:12px;padding:3px 8px;border-bottom-left-radius:8px;pointer-events:none}
   #viewer.tool-eraser{cursor:cell}
   #viewer.tool-pen,#viewer.tool-hl,#viewer.tool-line,#viewer.tool-arrow,#viewer.tool-shape{cursor:crosshair}
@@ -149,7 +149,7 @@
   .card p{color:#555;margin:0 0 20px;font-size:16px;line-height:1.45}
   .big{display:flex;align-items:center;gap:14px;width:100%;padding:10px 16px;margin:0 0 8px;border-radius:14px;border:2px solid #d6dde6;background:#f7f9fb;
     font:inherit;font-size:18px;cursor:pointer;text-align:left;color:#111}
-  .big:hover{border-color:var(--accent);background:#eef5ff}
+  .big:hover{border-color:var(--accent);background:#edf3f9}
   .big.primary{background:var(--accent);border-color:var(--accent);color:#fff}
   .big svg{width:28px;height:28px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
   .big small{display:block;font-size:13px;opacity:.75;margin-top:2px}
@@ -199,7 +199,7 @@
   #fileList .msg{font-size:14px;color:#6b7785;text-transform:none;letter-spacing:0}
   .row{display:flex;align-items:center;gap:12px;width:100%;padding:14px 12px;border:0;background:transparent;border-radius:10px;font:inherit;font-size:16px;cursor:pointer;text-align:left;color:#111}
   .row:hover{background:#f0f5fb}
-  .row.current{background:#e6f0ff;font-weight:600}
+  .row.current{background:#e3ecf5;font-weight:600}
   .row svg{width:24px;height:24px;stroke:#5b6573;fill:none;stroke-width:2;flex:0 0 auto}
   .row .meta{margin-left:auto;font-size:11px;color:#7b8794;font-weight:400}
   .closeX{border:0;background:#eef2f7;width:40px;height:40px;border-radius:10px;font-size:22px;cursor:pointer}
@@ -217,6 +217,20 @@
   .pop .seg button{flex:1;border:1px solid #d6dde6;background:#f7f9fb;border-radius:9px;padding:10px 6px;font:inherit;font-size:15px;cursor:pointer}
   .pop .seg button.on{background:var(--accent);border-color:var(--accent);color:#fff}
   .pop hr{border:0;border-top:1px solid #e9edf2;margin:6px 4px}
+  #morePop{min-width:0;padding:6px}
+  #morePop .item{padding:8px 10px;font-size:15px;gap:9px;border-radius:8px}
+  #morePop .item svg.ico{width:19px;height:19px}
+  #morePop hr{margin:4px 2px}
+  #morePop .srow{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:3px 4px 3px 10px}
+  #morePop .srow .sl{font-size:14px;color:#4b5560;white-space:nowrap}
+  #morePop .srow .sl small{color:#8a949e;font-size:12px;margin-left:4px}
+  #morePop .cseg{display:flex;border:1px solid #cfd6de;border-radius:8px;overflow:hidden;flex:0 0 auto}
+  #morePop .cseg button{border:0;border-left:1px solid #cfd6de;background:#f7f9fb;height:32px;min-width:40px;padding:0 10px;font:inherit;font-size:14px;cursor:pointer;color:#1f2328}
+  #morePop .cseg button:first-child{border-left:0}
+  #morePop .cseg button:hover:not(.on):not(:disabled){background:#edf1f5}
+  #morePop .cseg button.on{background:var(--accent);color:#fff}
+  #morePop .cseg button:disabled{color:#a9b0b8;cursor:default}
+  #morePop .keys{font-size:11.5px;color:#7b8794;line-height:1.45;padding:6px 10px 2px;max-width:330px}
   .pop .item svg.ico{width:22px;height:22px;stroke:#3d5470;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
   #dialog{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:60;display:none;align-items:center;justify-content:center;padding:20px}
   #dialog.show{display:flex}
@@ -239,7 +253,7 @@
   #busy{position:fixed;inset:0;background:rgba(20,26,34,.35);z-index:65;display:none;align-items:center;justify-content:center;color:#fff;font-size:20px}
   #busy.show{display:flex}
   #busy div{background:#1f2a37;padding:18px 26px;border-radius:14px}
-  #drop{position:fixed;inset:0;border:6px dashed var(--accent);background:rgba(61,139,253,.12);z-index:80;display:none;align-items:center;justify-content:center;font-size:28px;color:#fff;pointer-events:none}
+  #drop{position:fixed;inset:0;border:6px dashed var(--accent);background:rgba(68,124,181,.12);z-index:80;display:none;align-items:center;justify-content:center;font-size:28px;color:#fff;pointer-events:none}
   #drop.show{display:flex}
 </style>
 </head>
@@ -1821,31 +1835,44 @@ function openAddPage() {
   popItem(pop, 'Graph-paper page', () => insertPage('graph'));
   openFly(pop, $('#addPageBtn'));
 }
+function srow(pop, label, options, value, fn, note) {   // one line: name on the left, choices on the right
+  const r = document.createElement('div'); r.className = 'srow';
+  r.innerHTML = `<span class="sl">${esc(label)}${note ? `<small>${esc(note)}</small>` : ''}</span>`;
+  const g = document.createElement('div'); g.className = 'cseg';
+  options.forEach(([v, t, tip, dis]) => { const b = document.createElement('button'); b.textContent = t; if (tip) b.title = tip; b.disabled = !!dis;
+    if (value !== undefined && String(v) === String(value)) b.className = 'on';
+    b.onclick = () => { fn(v); openMore(true); }; g.appendChild(b); });
+  r.appendChild(g); pop.appendChild(r);
+}
+const MORE_ICONS = {
+  open: '<path d="M6 14l1.5-2.9A2 2 0 0 1 9.2 10H20a2 2 0 0 1 1.9 2.5l-1.5 6a2 2 0 0 1-2 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.7.9l.8 1.2a2 2 0 0 0 1.7.9H18a2 2 0 0 1 2 2v2"/>',
+  erase: '<path d="M7 21h10M5.5 13.5l6-6 6 6-5 5H9z"/><path d="M11.5 7.5l3-3 6 6-3 3"/>',
+  eraseAll: '<path d="M4 4h16v16H4z"/><path d="M8 16l8-8M8 10l2-2M14 16l2-2"/>',
+  delPage: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 14h6"/>',
+  flat: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 15l2 2 4-4"/>',
+  copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>'
+};
+const moreIco = k => `<svg class="ico" viewBox="0 0 24 24">${MORE_ICONS[k]}</svg>`;
 function openMore(keep) {
   const pop = $('#morePop'); pop.innerHTML = '';
-  popItem(pop, 'Open a lesson…', () => { closePops(); showLessons(); }, false,
-    '<svg class="ico" viewBox="0 0 24 24"><path d="M6 14l1.5-2.9A2 2 0 0 1 9.2 10H20a2 2 0 0 1 1.9 2.5l-1.5 6a2 2 0 0 1-2 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.7.9l.8 1.2a2 2 0 0 0 1.7.9H18a2 2 0 0 1 2 2v2"/></svg>');
+  popItem(pop, 'Open a lesson…', () => { closePops(); showLessons(); }, false, moreIco('open'));
   pop.appendChild(document.createElement('hr'));
   const has = !!S.pdf, cur = S.pages[S.current];
-  pop.insertAdjacentHTML('beforeend', `<div class="label">Zoom${has ? ' · ' + (S.zoom === 1 ? 'fit width' : Math.round(S.zoom * 100) + '%') : ''}</div>`);
-  const zr = document.createElement('div'); zr.className = 'seg';
-  [['−', () => setZoom(S.zoom / 1.25)], ['Fit width', () => setZoom(1)], ['+', () => setZoom(S.zoom * 1.25)]].forEach(([t, fn]) => {
-    const b = document.createElement('button'); b.textContent = t; b.disabled = !has; b.onclick = () => { fn(); openMore(true); }; zr.appendChild(b); });
-  pop.appendChild(zr);
-  seg(pop, 'Full screen when a lesson opens', [[true, 'On'], [false, 'Off']], !!prefs.autoFull, v => { prefs.autoFull = v === true || v === 'true'; prefs.save(); });
+  srow(pop, 'Zoom', [['out', '−', 'Zoom out', !has], ['fit', 'Fit width', 'Fit the page width', !has], ['in', '+', 'Zoom in', !has]], undefined,
+    v => setZoom(v === 'fit' ? 1 : v === 'in' ? S.zoom * 1.25 : S.zoom / 1.25), has && S.zoom !== 1 ? Math.round(S.zoom * 100) + '%' : '');
+  srow(pop, 'Full screen on open', [[true, 'On', 'Go full screen when a lesson opens'], [false, 'Off']], !!prefs.autoFull, v => { prefs.autoFull = v === true || v === 'true'; prefs.save(); });
+  srow(pop, 'Autosave', [[0, 'Off'], [1, '1 min'], [3, '3 min'], [5, '5 min']], prefs.autosave, v => { prefs.autosave = +v; prefs.save(); });
+  srow(pop, 'Fingers', [['draw', 'Draw', 'Fingers draw'], ['scroll', 'Scroll', 'Fingers scroll; the pen still draws']], prefs.fingers, v => { prefs.fingers = v; prefs.save(); });
+  srow(pop, 'Ink smoothing', [['off', 'Off'], ['light', 'Light'], ['more', 'More']], prefs.smooth, v => { prefs.smooth = v; prefs.save(); });
+  srow(pop, 'Toolbar', [['right', 'Right', 'Toolbar on the right side'], ['top', 'Top', 'Toolbar across the top']], prefs.dockPos, v => { prefs.dockPos = v; prefs.save(); applyDockPos(); });
   pop.appendChild(document.createElement('hr'));
-  seg(pop, 'Autosave', [[0, 'Off'], [1, '1 min'], [3, '3 min'], [5, '5 min']], prefs.autosave, v => { prefs.autosave = +v; prefs.save(); });
-  seg(pop, 'Fingers', [['draw', 'Draw'], ['scroll', 'Scroll (pen draws)']], prefs.fingers, v => { prefs.fingers = v; prefs.save(); });
-  seg(pop, 'Ink smoothing', [['off', 'Off'], ['light', 'Light'], ['more', 'More']], prefs.smooth, v => { prefs.smooth = v; prefs.save(); });
-  seg(pop, 'Toolbar', [['right', 'Right side'], ['top', 'Across the top']], prefs.dockPos, v => { prefs.dockPos = v; prefs.save(); applyDockPos(); });
+  popItem(pop, 'Clear ink on this page', () => clearInk(false), !has, moreIco('erase'));
+  popItem(pop, 'Clear ink on all pages', () => clearInk(true), !has, moreIco('eraseAll'));
+  popItem(pop, 'Delete this added page', deleteInsertedPage, !(cur && cur.inserted), moreIco('delPage'));
   pop.appendChild(document.createElement('hr'));
-  popItem(pop, 'Clear ink on this page', () => clearInk(false), !has);
-  popItem(pop, 'Clear ink on all pages', () => clearInk(true), !has);
-  popItem(pop, 'Delete this added page', deleteInsertedPage, !(cur && cur.inserted));
-  pop.appendChild(document.createElement('hr'));
-  popItem(pop, 'Save a flattened copy…', () => { closePops(); saveCopy(true); }, !has);
-  popItem(pop, 'Save a copy as…', () => { closePops(); saveCopy(false); }, !has);
-  pop.insertAdjacentHTML('beforeend', '<div class="label" style="text-transform:none;letter-spacing:0;line-height:1.5">Keys: P pen · H highlighter · L line · A arrow · S shapes · E eraser · K laser · V scroll · Ctrl+Z undo · Ctrl+S save</div>');
+  popItem(pop, 'Save a flattened copy…', () => { closePops(); saveCopy(true); }, !has, moreIco('flat'));
+  popItem(pop, 'Save a copy as…', () => { closePops(); saveCopy(false); }, !has, moreIco('copy'));
+  pop.insertAdjacentHTML('beforeend', '<div class="keys">Keys: P pen · H highlighter · L line · A arrow · S shapes · E eraser · K laser · V scroll · Ctrl+Z undo · Ctrl+S save</div>');
   openFly(pop, $('#moreBtn'), keep);
 }
 
