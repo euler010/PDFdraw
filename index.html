@@ -22,6 +22,22 @@
     -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
   #app{display:flex;flex-direction:column;height:100%}
 
+  /* ---------- lesson tabs (shown when 2 or more lessons are open) ---------- */
+  #tabs{display:none;flex:0 0 auto;align-items:flex-end;gap:2px;padding:5px 8px 0;background:#d3dce6;border-bottom:1px solid #b7c7d6;
+    margin-right:calc(var(--dockW) + var(--sbw, 23px));overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
+  #tabs.show{display:flex}
+  .tab{display:flex;align-items:center;gap:6px;max-width:260px;min-width:110px;height:36px;padding:0 4px 0 12px;border:1px solid transparent;border-bottom:0;
+    border-radius:9px 9px 0 0;background:#e6ecf2;color:#33465b;font:inherit;font-size:14px;cursor:pointer;flex:0 1 auto;position:relative}
+  .tab:hover{background:#eef2f7}
+  .tab.on{background:#fff;color:#111;border-color:#b7c7d6;margin-bottom:-1px;height:37px;font-weight:600}
+  .tab .tname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1 1 auto;min-width:0;text-align:left}
+  .tab .tdot{width:8px;height:8px;border-radius:50%;background:#f5a524;flex:0 0 auto;display:none}
+  .tab.dirty .tdot{display:block}
+  .tab .tx{width:26px;height:26px;border-radius:7px;border:0;background:transparent;color:#5b6b7d;font-size:18px;line-height:1;cursor:pointer;flex:0 0 auto}
+  .tab .tx:hover{background:#d3dce6;color:#111}
+  .tabplus{width:34px;height:32px;border:0;border-radius:8px;background:transparent;font-size:22px;color:#33465b;cursor:pointer;flex:0 0 auto;margin:0 0 2px 4px}
+  .tabplus:hover{background:#e6ecf2}
+
   /* ---------- floating dock ---------- */
   #dock{--dk:#1f2f40;--dkHover:#c6d5e3;position:fixed;z-index:30;top:0;bottom:0;right:0;width:var(--dockW);background:#dce6f0;color:var(--dk);
     border-left:1px solid #b7c7d6;display:flex;flex-direction:column;align-items:center;padding:4px 0;touch-action:none}
@@ -66,7 +82,7 @@
   #viewer::-webkit-scrollbar-thumb:hover{background:#8a9bb0}
   #viewer::-webkit-scrollbar-thumb:active{background:#6f8399}
   #viewer::-webkit-scrollbar-corner{background:#eef2f6}
-  #pages{display:flex;flex-direction:column;align-items:center;gap:16px;padding:16px calc(16px + var(--dockW)) 16px 16px;min-width:min-content}
+  .pages{display:flex;flex-direction:column;align-items:center;gap:16px;padding:16px calc(16px + var(--dockW)) 16px 16px;min-width:min-content}
   .page{position:relative;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.35);flex:0 0 auto}
   .page canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
   .page canvas.ink, .page canvas.hlink, #live{pointer-events:none}
@@ -102,7 +118,19 @@
     display:flex;flex-direction:column;box-shadow:4px 0 30px rgba(0,0,0,.35)}
   #drawer.open{transform:none}
   #drawer header{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 14px;border-bottom:1px solid #e3e8ee}
-  #drawer header h2{margin:0;font-size:17px;flex:1;text-align:center;padding-left:40px}
+  #drawer header h2{margin:0;font-size:17px;flex:1;text-align:center}
+  .selToggle{border:1px solid #c9d4df;background:#f4f7fa;border-radius:9px;padding:8px 12px;font:inherit;font-size:14px;cursor:pointer;color:#22364b}
+  .selToggle.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  #selBar{display:none;align-items:center;justify-content:center;gap:12px;padding:10px;border-top:1px solid #e3e8ee;background:#f7f9fb;font-size:15px}
+  #drawer.selecting #selBar{display:flex}
+  #selBar button{border:1px solid #c9d4df;background:#fff;border-radius:9px;padding:10px 16px;font:inherit;font-size:15px;cursor:pointer}
+  #selBar button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  #selBar button:disabled{opacity:.45;cursor:default}
+  .chk{width:20px;height:20px;border:2px solid #8796a8;border-radius:5px;flex:0 0 auto;display:none;align-items:center;justify-content:center;color:#fff;font-size:14px;font-weight:700;background:#fff}
+  #drawer.selecting .chk{display:inline-flex}
+  .row.picked .chk{background:var(--accent);border-color:var(--accent)}
+  .row.picked .chk::after{content:"✓"}
+  #drawer.selecting .row.picked{background:#e6f0ff}
   #crumbs{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px;padding:6px 10px;border-bottom:1px solid #eef1f5}
   #crumbs:empty{display:none}
   #crumbs button{border:0;background:#eef2f7;border-radius:7px;padding:5px 9px;font:inherit;font-size:13.5px;cursor:pointer}
@@ -167,8 +195,8 @@
 </head>
 <body>
 <div id="app">
+  <div id="tabs"></div>
   <div id="viewer" class="tool-pen drawing">
-    <div id="pages"></div>
     <canvas id="laser"></canvas>
     <div id="banner"></div>
     <div id="start">
@@ -206,9 +234,10 @@
 </div>
 <div id="scrim"></div>
 <aside id="drawer">
-  <header><h2>Lessons</h2><button class="closeX" id="drawerClose" title="Close">×</button></header>
+  <header><button class="selToggle" id="selToggle" title="Tick several lessons and open them together">Select several</button><h2>Lessons</h2><button class="closeX" id="drawerClose" title="Close">×</button></header>
   <div id="crumbs"></div>
   <div id="fileList"><div id="fileGrid"></div></div>
+  <div id="selBar"><span id="selCount">Tick the lessons you want</span><button id="selClear">Clear</button><button id="selOpen" class="primary" disabled>Open</button></div>
 </aside>
 
 <div class="pop" id="addPagePop"></div>
@@ -232,7 +261,7 @@
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'lib/pdf.worker.min.js';
 const L = PDFLib;
 const $ = s => document.querySelector(s);
-const viewer = $('#viewer'), pagesEl = $('#pages');
+const viewer = $('#viewer');
 
 /* ======================= settings ======================= */
 const prefs = (() => {
@@ -278,12 +307,16 @@ const idb = (() => {
 })();
 
 /* ======================= document state ======================= */
-const S = {
-  pdf: null, bytes: null, pages: [],
-  handle: null, name: '', path: '', key: '', knownModified: 0,
-  dirty: false, changeId: 0, saving: false, lastSave: 0, lastChange: 0, autoPaused: false,
-  history: [], future: [], zoom: 1, layoutGen: 0, current: 0, bytesVer: 0, knownSize: -1
-};
+// Each open lesson is a "doc". S is the one on screen; docs holds every open lesson (one per tab).
+function newDoc() {
+  return { pdf: null, bytes: null, pages: [], pagesEl: null, observer: null,
+    handle: null, name: '', path: '', key: '', knownModified: 0, knownSize: -1,
+    dirty: false, changeId: 0, saving: false, lastSave: 0, lastChange: 0, autoPaused: false,
+    history: [], future: [], zoom: 1, layoutGen: 0, current: 0, bytesVer: 0,
+    structChanged: false, draftPending: false, draftBytesVer: null, draftTimer: 0, bannerSpec: null, saved: null };
+}
+let S = newDoc();
+const docs = [];
 const FS_API = 'showDirectoryPicker' in window;
 let EMBEDDED = false; try { EMBEDDED = window.self !== window.top; } catch (e) { EMBEDDED = true; }
 // Pickers fail inside a page embedded on another site (e.g. Google Sites); explain instead of doing nothing.
@@ -320,7 +353,8 @@ const ICON = {
   pdf: '<svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>',
   file: '<svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>',
   up: '<svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>',
-  clock: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'
+  clock: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  stack: '<svg viewBox="0 0 24 24"><path d="M8 3h8l4 4v10a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M3 7v12a2 2 0 0 0 2 2h10"/><path d="M10 11l2 2 4-4"/></svg>'
 };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -474,10 +508,10 @@ function appearance(doc, s) {
 }
 const orderForDrawing = strokes => [...strokes.filter(s => s.tool === 'hl'), ...strokes.filter(s => s.tool !== 'hl')];
 // Builds the PDF to save: clean pages + ink as standard Ink annotations (or burned in when flatten=true).
-async function buildPdf(flatten) {
-  const doc = await L.PDFDocument.load(S.bytes, { ignoreEncryption: true, updateMetadata: false });
+async function buildPdf(flatten, D = S) {
+  const doc = await L.PDFDocument.load(D.bytes, { ignoreEncryption: true, updateMetadata: false });
   const pages = doc.getPages();
-  S.pages.forEach((p, i) => {
+  D.pages.forEach((p, i) => {
     const pg = pages[i]; if (!pg) return;
     for (const s of orderForDrawing(p.strokes)) {
       const { ref, bbox, rgb } = appearance(doc, s);
@@ -503,13 +537,13 @@ function newPageRecord(strokes, inserted) {
   return { strokes: strokes || [], inserted: !!inserted, pdfPage: null, baseW: 0, baseH: 0, el: null,
     pdfCanvas: null, ink: null, links: null, viewport: null, scale: 1, pr: 1, renderedGen: -1, rendering: -1, renderTask: null, visible: false };
 }
-let observer = null;
 async function loadPdf(records) {
   if (S.pdf) { try { S.pdf.destroy(); } catch (e) {} }
   S.pdf = await pdfjsLib.getDocument({ data: S.bytes.slice(), isEvalSupported: false }).promise;
-  if (observer) observer.disconnect();
-  pagesEl.innerHTML = '';
-  observer = new IntersectionObserver(onIntersect, { root: viewer, rootMargin: '120% 0px' });
+  if (!S.pagesEl) { S.pagesEl = document.createElement('div'); S.pagesEl.className = 'pages'; viewer.insertBefore(S.pagesEl, viewer.firstChild); }
+  if (S.observer) S.observer.disconnect();
+  S.pagesEl.innerHTML = '';
+  const D = S; S.observer = new IntersectionObserver(entries => onIntersect(entries, D), { root: viewer, rootMargin: '120% 0px' });
   const n = S.pdf.numPages;
   while (records.length < n) records.push(newPageRecord());
   records.length = n;
@@ -523,33 +557,89 @@ async function loadPdf(records) {
     p.links = document.createElement('div'); p.links.className = 'links';
     p.el.append(p.hlInk, p.ink, p.links);
     if (p.inserted) { const b = document.createElement('div'); b.className = 'badge'; b.textContent = 'Added page'; p.el.appendChild(b); }
-    pagesEl.appendChild(p.el);
+    S.pagesEl.appendChild(p.el);
   }
   S.pages = records;
   layout();
-  for (const p of records) observer.observe(p.el);
+  for (const p of records) S.observer.observe(p.el);
 }
 async function openDocument(rawBytes, meta) {
   busy(true, 'Opening ' + meta.name + '…');
+  const prev = docs.includes(S) ? S : null, D = newDoc();
   try {
     const { clean, strokes, inserted, hadInk, converted } = await stripInk(rawBytes);
+    docs.push(D); activate(D);
     S.bytes = clean;
     S.handle = meta.handle || null; S.name = meta.name; S.path = meta.path || '';
     S.key = (S.path ? S.path + '/' : '') + S.name; S.knownModified = meta.lastModified || 0; S.knownSize = meta.size == null ? -1 : meta.size; S.bytesVer++;
-    S.history = []; S.future = []; S.dirty = false; S.changeId = 0; S.autoPaused = false; S.lastSave = Date.now();
-    S.structChanged = false; S.draftPending = false; $('#banner').classList.remove('show');
+    S.lastSave = Date.now();
     await loadPdf(strokes.map((st, i) => newPageRecord(st, inserted[i])));
-    viewer.scrollTop = 0; S.current = 0;
+    viewer.scrollTop = 0; viewer.scrollLeft = 0; S.current = 0;
     $('#start').style.display = 'none';
     document.title = S.name.replace(/\.pdf$/i, '') + ' – PDF Editor';
-    updateUI(); closeDrawer();
+    renderTabs(); updateUI(); closeDrawer();
     if (!(await checkDraft()) && !hadInk) offerBackup();
     if (converted) toast(`Ink from another program (${converted} stroke${converted > 1 ? 's' : ''}) can now be erased here. It's kept in the PDF when you save.`);
     if (S.handle) rememberRecent();
     if (!S.handle) toast('Opened without a save location — Save will ask where to put it.');
+    return D;
   } catch (err) {
-    console.error(err); toast('Could not open that PDF: ' + (err.message || err), true);
+    console.error(err); toast('Could not open "' + meta.name + '": ' + (err.message || err), true);
+    if (docs.includes(D)) discardDoc(D, prev);
+    return null;
   } finally { busy(false); }
+}
+// Switch the screen to another open lesson; the one being left keeps its scroll place, ink and undo.
+function scrollState() {
+  const p = S.pages[S.current]; if (!p) return null;
+  return { page: S.current, frac: (viewer.scrollTop - p.el.offsetTop) / Math.max(1, p.el.offsetHeight), left: viewer.scrollLeft };
+}
+function activate(D) {
+  if (S === D) { renderTabs(); return; }
+  cancelActive();
+  if (jump) { cancelAnimationFrame(jump.raf); jump = null; }
+  if (S.pagesEl) { S.saved = scrollState(); S.pagesEl.style.display = 'none'; }
+  S = D;
+  if (D.pagesEl) {
+    D.pagesEl.style.display = '';
+    layout();
+    const st = D.saved, p = st && D.pages[st.page];
+    viewer.scrollTop = p ? p.el.offsetTop + st.frac * p.el.offsetHeight : 0; viewer.scrollLeft = st ? st.left : 0;
+    D.current = st ? st.page : 0;
+  }
+  $('#start').style.display = docs.length ? 'none' : '';
+  document.title = D.name ? D.name.replace(/\.pdf$/i, '') + ' – PDF Editor' : 'PDF Editor';
+  renderBanner(); renderTabs(); updateUI();
+}
+// Remove a lesson from the app (no questions asked; closeDoc asks first).
+function discardDoc(D, next) {
+  clearTimeout(D.draftTimer);
+  try { if (D.observer) D.observer.disconnect(); } catch (e) {}
+  try { if (D.pdf) D.pdf.destroy(); } catch (e) {}
+  if (live.parentNode && D.pagesEl && D.pagesEl.contains(live)) document.body.appendChild(live);
+  if (D.pagesEl) D.pagesEl.remove();
+  const i = docs.indexOf(D); if (i >= 0) docs.splice(i, 1);
+  if (S === D) {
+    const n = (next && docs.includes(next)) ? next : (docs[Math.min(i, docs.length - 1)] || null);
+    if (n) { S = newDoc(); activate(n); }
+    else { S = newDoc(); $('#start').style.display = ''; document.title = 'PDF Editor'; renderBanner(); buildStart(); }
+  }
+  renderTabs(); updateUI();
+}
+async function closeDoc(D) {
+  if (D.dirty) {
+    if (S !== D) activate(D);
+    const c = await dialog('Save your ink first?', `"${D.name}" has ink that isn't saved yet.`, [['Cancel', 'cancel'], ["Don't save", 'discard'], ['Save', 'save', 'primary']]);
+    if (c === 'cancel') return false;
+    if (c === 'save' && !(await save({}, D))) return false;
+    if (c === 'discard') await clearDraft(D.key, D);
+  }
+  discardDoc(D);
+  return true;
+}
+async function findOpen(handle) {
+  for (const D of docs) { try { if (D.handle && handle && await D.handle.isSameEntry(handle)) return D; } catch (e) {} }
+  return null;
 }
 
 /* ======================= layout & rendering ======================= */
@@ -570,9 +660,10 @@ function pixelRatioFor(vp) {
   if (vp.width * vp.height * pr * pr > max) pr = Math.sqrt(max / (vp.width * vp.height));
   return pr;
 }
-function onIntersect(entries) {
+function onIntersect(entries, D) {
   for (const e of entries) {
-    const p = S.pages[+e.target.dataset.index]; if (!p) continue;
+    const p = D.pages[+e.target.dataset.index]; if (!p) continue;
+    if (D !== S) { p.visible = false; releasePage(p); continue; }   // lessons in other tabs keep no drawn pages
     p.visible = e.isIntersecting;
     if (p.visible) renderPage(p); else releasePage(p);
   }
@@ -596,7 +687,7 @@ async function renderPage(p) {
     transform: pr !== 1 ? [pr, 0, 0, pr, 0, 0] : null, annotationMode: pdfjsLib.AnnotationMode.ENABLE });
   p.renderTask = task;
   try { await task.promise; } catch (e) { if (p.rendering === gen) p.rendering = -1; return; }
-  if (gen !== S.layoutGen || !p.visible) { if (p.rendering === gen) p.rendering = -1; return; }
+  if (gen !== S.layoutGen || !p.visible || !S.pages.includes(p)) { if (p.rendering === gen) p.rendering = -1; return; }
   p.renderTask = null;
   if (p.pdfCanvas) { p.pdfCanvas.width = p.pdfCanvas.height = 0; p.pdfCanvas.remove(); }
   p.pdfCanvas = c; p.el.insertBefore(c, p.el.firstChild);
@@ -650,10 +741,10 @@ function setZoom(z) {
   if (!S.pages.length) return;
   z = Math.max(0.4, Math.min(4, z));
   const p = S.pages[S.current]; const frac = (viewer.scrollTop - p.el.offsetTop) / p.el.offsetHeight;
-  const cx = (viewer.scrollLeft + viewer.clientWidth / 2) / Math.max(1, pagesEl.scrollWidth);
+  const cx = (viewer.scrollLeft + viewer.clientWidth / 2) / Math.max(1, S.pagesEl.scrollWidth);
   S.zoom = Math.round(z * 100) / 100; layout();
   viewer.scrollTop = p.el.offsetTop + frac * p.el.offsetHeight;
-  viewer.scrollLeft = cx * pagesEl.scrollWidth - viewer.clientWidth / 2;
+  viewer.scrollLeft = cx * S.pagesEl.scrollWidth - viewer.clientWidth / 2;
 }
 let resizeTimer;
 new ResizeObserver(() => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => {
@@ -665,22 +756,21 @@ new ResizeObserver(() => { clearTimeout(resizeTimer); resizeTimer = setTimeout((
 function markDirty() { S.dirty = true; S.changeId++; S.lastChange = Date.now(); updateUI(); scheduleDraft(); }
 
 /* ---------- crash recovery: unsaved ink is copied to this browser's storage after every change ---------- */
-let draftTimer = 0;
-function scheduleDraft() { clearTimeout(draftTimer); draftTimer = setTimeout(writeDraft, 300); }
-// The PDF itself is only copied when pages were added or removed (S.bytesVer changes), not on every stroke.
-async function writeDraft() {
-  clearTimeout(draftTimer);
-  if (!S.key || !S.dirty) return;
-  const key = 'draft:' + S.key + (S.draftPending ? '#new' : '');   // never overwrite an unanswered recovery copy
-  const d = { date: Date.now(), baseModified: S.knownModified, name: S.name,
-    pages: S.pages.map(p => p.strokes), inserted: S.pages.map(p => p.inserted), hasBytes: !!S.structChanged };
-  if (S.structChanged && S.draftBytesVer !== S.bytesVer + key) { await idb.set('pdf:' + key, S.bytes); S.draftBytesVer = S.bytesVer + key; }
+function scheduleDraft() { const D = S; clearTimeout(D.draftTimer); D.draftTimer = setTimeout(() => writeDraft(D), 300); }
+// The PDF itself is only copied when pages were added or removed (bytesVer changes), not on every stroke.
+async function writeDraft(D = S) {
+  clearTimeout(D.draftTimer);
+  if (!D.key || !D.dirty) return;
+  const key = 'draft:' + D.key + (D.draftPending ? '#new' : '');   // never overwrite an unanswered recovery copy
+  const d = { date: Date.now(), baseModified: D.knownModified, name: D.name,
+    pages: D.pages.map(p => p.strokes), inserted: D.pages.map(p => p.inserted), hasBytes: !!D.structChanged };
+  if (D.structChanged && D.draftBytesVer !== D.bytesVer + key) { await idb.set('pdf:' + key, D.bytes); D.draftBytesVer = D.bytesVer + key; }
   await idb.set(key, d);
 }
-async function clearDraft(k) {
-  clearTimeout(draftTimer); k = k || S.key;
+async function clearDraft(k, D = S) {
+  clearTimeout(D.draftTimer); k = k || D.key;
   for (const x of ['draft:' + k, 'draft:' + k + '#new']) { await idb.del(x); await idb.del('pdf:' + x); }
-  S.draftBytesVer = null;
+  D.draftBytesVer = null;
 }
 async function checkDraft() {
   const key = S.key; if (!key) return false;
@@ -712,7 +802,7 @@ async function restoreDraft(d, bytes) {
   } catch (err) { toast('Could not restore the ink: ' + err.message, true); }
   finally { busy(false); }
 }
-window.addEventListener('pagehide', () => { if (S.dirty) writeDraft(); });
+window.addEventListener('pagehide', () => { docs.forEach(D => { if (D.dirty) writeDraft(D); }); });
 function pushHistory(entry) { S.history.push(entry); if (S.history.length > 300) S.history.shift(); S.future = []; markDirty(); }
 function applyEntry(e, inverse) {
   if (e.type === 'snap') {
@@ -1090,42 +1180,43 @@ async function ensureWrite(handle, interactive) {
   try { st = await handle.requestPermission({ mode: 'readwrite' }); } catch (e) { return false; }
   return st === 'granted';
 }
-async function save(opts = {}) {
+async function save(opts = {}, D = S) {
   const auto = !!opts.auto;
-  if (!S.pdf || S.saving) return false;
-  if (!S.handle) { if (auto) return false; return saveCopy(false); }
-  S.saving = true; updateUI();
-  const startId = S.changeId;
+  if (!D.pdf || D.saving) return false;
+  if (!D.handle) { if (auto) return false; if (D !== S) activate(D); return saveCopy(false); }
+  D.saving = true; updateUI();
+  const startId = D.changeId;
   try {
-    if (!await ensureWrite(S.handle, !auto)) {
+    if (!await ensureWrite(D.handle, !auto)) {
       if (!auto) toast('Saving needs permission to edit the file. Press Save and choose Allow.', true);
       return false;
     }
-    const f = await S.handle.getFile();
-    if (S.knownModified && f.lastModified !== S.knownModified && f.size === S.knownSize) S.knownModified = f.lastModified;
-    if (S.knownModified && f.lastModified !== S.knownModified) {
-      if (auto) { S.autoPaused = true; toast('Autosave paused: this PDF was changed outside the app. Press Save to decide what to do.', true); return false; }
-      S.saving = false; updateUI();
+    const f = await D.handle.getFile();
+    if (D.knownModified && f.lastModified !== D.knownModified && f.size === D.knownSize) D.knownModified = f.lastModified;
+    if (D.knownModified && f.lastModified !== D.knownModified) {
+      if (auto) { D.autoPaused = true; toast('Autosave paused for "' + D.name + '": the PDF was changed outside the app. Press Save to decide what to do.', true); return false; }
+      D.saving = false; updateUI(); if (D !== S) activate(D);
       const choice = await dialog('This PDF changed since you opened it',
-        `"${S.name}" was replaced or edited outside the app (for example, saved again from Google Docs). What would you like to do?`,
+        `"${D.name}" was replaced or edited outside the app (for example, saved again from Google Docs). What would you like to do?`,
         [['Cancel', 'cancel'], ['Overwrite it with my version', 'overwrite', 'danger'], ['Load the new PDF and keep my ink', 'reload', 'primary']]);
       if (choice === 'cancel') return false;
       if (choice === 'reload') { await reloadKeepInk(f); return false; }
-      S.saving = true; updateUI();
+      D.saving = true; updateUI();
     }
-    const bytes = await buildPdf(false);
-    const w = await S.handle.createWritable(); await w.write(bytes); await w.close();
-    try { const f2 = await S.handle.getFile(); S.knownModified = f2.lastModified; S.knownSize = f2.size; } catch (e) { S.knownSize = bytes.length; }
-    if (S.changeId === startId) { S.dirty = false; S.structChanged = false; clearDraft(); } else writeDraft();
-    S.lastSave = Date.now(); S.autoPaused = false;
-    backupInk();
+    const bytes = await buildPdf(false, D);
+    const w = await D.handle.createWritable(); await w.write(bytes); await w.close();
+    try { const f2 = await D.handle.getFile(); D.knownModified = f2.lastModified; D.knownSize = f2.size; } catch (e) { D.knownSize = bytes.length; }
+    if (D.changeId === startId) { D.dirty = false; D.structChanged = false; clearDraft(D.key, D); } else writeDraft(D);
+    D.lastSave = Date.now(); D.autoPaused = false;
+    backupInk(D);
     const t = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     if (!auto) toast('Saved ' + t);
+    if (D !== S) return true;
     const sb = $('#saveBtn'); sb.title = 'Save (Ctrl+S) — last saved ' + t; sb.classList.add('justsaved'); setTimeout(() => sb.classList.remove('justsaved'), 1800);
     return true;
   } catch (err) {
-    console.error(err); toast('Could not save: ' + (err.message || err), true); return false;
-  } finally { S.saving = false; updateUI(); }
+    console.error(err); toast('Could not save "' + D.name + '": ' + (err.message || err), true); return false;
+  } finally { D.saving = false; updateUI(); }
 }
 async function reloadKeepInk(file) {
   busy(true, 'Loading the new PDF…');
@@ -1167,11 +1258,11 @@ async function saveCopy(flatten) {
   finally { busy(false); updateUI(); }
 }
 // Keeps a copy of the ink in this browser, so it can be put back if the PDF is re-made from Google Docs.
-function backupInk() {
-  if (!S.key) return;
-  const pages = S.pages.map(p => p.strokes);
+function backupInk(D = S) {
+  if (!D.key) return;
+  const pages = D.pages.map(p => p.strokes);
   if (!pages.some(a => a.length)) return;
-  idb.set('ink:' + S.key, { date: Date.now(), pages });
+  idb.set('ink:' + D.key, { date: Date.now(), pages });
 }
 async function offerBackup() {
   const key = S.key; if (!key) return;
@@ -1188,34 +1279,42 @@ async function offerBackup() {
     ['No thanks', () => {}]
   ]);
 }
-function showBanner(html, buttons) {
-  const b = $('#banner'); b.innerHTML = `<span>${html}</span>`;
-  buttons.forEach(([label, fn, cls]) => { const el = document.createElement('button'); el.textContent = label; if (cls) el.className = cls;
-    el.onclick = () => { b.classList.remove('show'); fn(); }; b.appendChild(el); });
+function showBanner(html, buttons, D = S) { D.bannerSpec = { html, buttons }; if (D === S) renderBanner(); }
+function renderBanner() {
+  const b = $('#banner'), spec = S.bannerSpec;
+  if (!spec) { b.classList.remove('show'); return; }
+  b.innerHTML = `<span>${spec.html}</span>`;
+  const D = S;
+  spec.buttons.forEach(([label, fn, cls]) => { const el = document.createElement('button'); el.textContent = label; if (cls) el.className = cls;
+    el.onclick = () => { D.bannerSpec = null; b.classList.remove('show'); fn(); }; b.appendChild(el); });
   b.classList.add('show');
 }
-
 /* autosave */
 setInterval(() => {
-  const mins = +prefs.autosave; if (!mins || !S.dirty || S.saving || !S.handle || S.autoPaused || active) return;
-  if (Date.now() - S.lastSave >= mins * 60000 && Date.now() - S.lastChange > 2500) save({ auto: true });
+  const mins = +prefs.autosave; if (!mins) return;
+  for (const D of docs) {
+    if (!D.dirty || D.saving || !D.handle || D.autoPaused || (D === S && active)) continue;
+    if (Date.now() - D.lastSave >= mins * 60000 && Date.now() - D.lastChange > 2500) save({ auto: true }, D).then(updateUI);
+  }
 }, 5000);
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'hidden' && +prefs.autosave && S.dirty && S.handle && !S.autoPaused) save({ auto: true });
+  if (document.visibilityState === 'hidden' && +prefs.autosave) docs.forEach(D => { if (D.dirty && D.handle && !D.autoPaused) save({ auto: true }, D); });
 });
 // Browsers only allow a plain "Leave / Cancel" box when closing. If the user picks Cancel, the page keeps
 // running, so right after it we offer a real Save. (If they pick Leave, the crash-recovery copy is kept.)
 let leaveTimer = 0;
 window.addEventListener('beforeunload', e => {
-  if (!S.dirty) return;
-  writeDraft();
+  const dirty = docs.filter(D => D.dirty); if (!dirty.length) return;
+  dirty.forEach(D => writeDraft(D));
   e.preventDefault(); e.returnValue = '';
   clearTimeout(leaveTimer);
   leaveTimer = setTimeout(async () => {
-    if (!S.dirty || $('#dialog').classList.contains('show')) return;
-    const c = await dialog('Save your ink before closing?', `"${S.name}" has ink that isn't saved yet. Save it now, then close the tab.`,
-      [['Not now', 'no'], ['Save', 'save', 'primary']]);
-    if (c === 'save') save();
+    const still = docs.filter(D => D.dirty);
+    if (!still.length || $('#dialog').classList.contains('show')) return;
+    const what = still.length === 1 ? `"${still[0].name}" has ink that isn't saved yet.` : `${still.length} open lessons have ink that isn't saved yet.`;
+    const c = await dialog('Save your ink before closing?', what + ' Save now, then close the tab.', [['Not now', 'no'], [still.length > 1 ? 'Save all' : 'Save', 'save', 'primary']]);
+    if (c === 'save') for (const D of still) await save({}, D);
+    updateUI();
   }, 400);
 });
 
@@ -1272,14 +1371,6 @@ async function clearInk(all) {
 }
 
 /* ======================= opening files: folder, recent, picker ======================= */
-async function confirmLeave() {
-  if (!S.dirty) return true;
-  const c = await dialog('Save your ink first?', `"${S.name}" has changes that aren't saved yet.`, [['Cancel', 'cancel'], ["Don't save", 'discard'], ['Save', 'save', 'primary']]);
-  if (c === 'cancel') return false;
-  if (c === 'save') return await save();
-  await clearDraft();
-  return true;
-}
 // Full screen needs a fresh tap, and so does Chrome's "Allow" prompt for a file, and entering full screen uses the tap up.
 // So: ask for file permission first; if full screen can't start afterwards, it starts on the next tap on the page.
 let pendingFull = false;
@@ -1297,7 +1388,8 @@ async function filePermission(handle) {
   return 'denied';
 }
 async function openFromHandle(handle, path) {
-  if (!await confirmLeave()) return;
+  const already = await findOpen(handle);
+  if (already) { closeDrawer(); activate(already); return already; }
   try {
     const perm = await filePermission(handle);
     if (perm === 'denied') {
@@ -1308,7 +1400,7 @@ async function openFromHandle(handle, path) {
     busy(true, 'Opening ' + handle.name + '…');
     const file = await handle.getFile();
     const bytes = new Uint8Array(await file.arrayBuffer());
-    await openDocument(bytes, { handle, name: handle.name, path, lastModified: file.lastModified, size: file.size });
+    return await openDocument(bytes, { handle, name: handle.name, path, lastModified: file.lastModified, size: file.size });
   } catch (err) {
     busy(false);
     if (err && err.name === 'NotFoundError') {
@@ -1318,26 +1410,37 @@ async function openFromHandle(handle, path) {
     } else toast('Could not open that file: ' + (err.message || err), true);
   }
 }
+// Opens several lessons, each in its own tab, and shows the first one.
+async function openMany(list) {
+  let first = null;
+  for (const it of list) {
+    const D = it.handle ? await openFromHandle(it.handle, it.path || '')
+      : await openDocument(new Uint8Array(await it.file.arrayBuffer()), { handle: null, name: it.file.name, lastModified: it.file.lastModified });
+    if (D && !first) first = D;
+  }
+  if (first) activate(first);
+  return first;
+}
 async function openSinglePicker() {
   if (window.showOpenFilePicker) {
-    let hs; try { hs = await window.showOpenFilePicker({ types: [{ description: 'PDF', accept: { 'application/pdf': ['.pdf'] } }] }); } catch (e) { pickerFailed(e); return; }
-    return openFromHandle(hs[0], '');
+    let hs; try { hs = await window.showOpenFilePicker({ multiple: true, types: [{ description: 'PDF', accept: { 'application/pdf': ['.pdf'] } }] }); } catch (e) { pickerFailed(e); return; }
+    return openMany(hs.map(h => ({ handle: h, path: '' })));
   }
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'application/pdf,.pdf';
-  inp.onchange = async () => { const f = inp.files[0]; if (!f || !await confirmLeave()) return;
-    await openDocument(new Uint8Array(await f.arrayBuffer()), { handle: null, name: f.name, lastModified: f.lastModified }); };
+  inp.multiple = true;
+  inp.onchange = async () => { for (const f of inp.files) await openDocument(new Uint8Array(await f.arrayBuffer()), { handle: null, name: f.name, lastModified: f.lastModified }); };
   inp.click();
 }
 let folderStack = [];   // [{handle, name}]
-async function chooseFolder() {
+async function chooseFolder(opts = {}) {
   let h; try { h = await window.showDirectoryPicker({ id: 'notes', mode: 'readwrite' }); } catch (e) { pickerFailed(e); return; }
-  await idb.set('folder', h); folderStack = [h]; openDrawer(); listFolder();
+  await idb.set('folder', h); folderStack = [h]; openDrawer(); if (opts.select) setSelecting(true); listFolder();
 }
-async function openSavedFolder() {
-  const h = await idb.get('folder'); if (!h) return chooseFolder();
+async function openSavedFolder(opts = {}) {
+  const h = await idb.get('folder'); if (!h) return chooseFolder(opts);
   if (!await ensureWrite(h, true)) { toast('The browser needs permission to use that folder.', true); return; }
   if (!folderStack.length || !(await folderStack[0].isSameEntry(h))) folderStack = [h];
-  openDrawer(); listFolder();
+  openDrawer(); if (opts.select) setSelecting(true); listFolder();
 }
 async function listFolder() {
   const list = $('#fileGrid'), crumbs = $('#crumbs');
@@ -1347,7 +1450,7 @@ async function listFolder() {
     b.onclick = () => { folderStack = folderStack.slice(0, i + 1); listFolder(); }; crumbs.appendChild(b);
   });
   const change = document.createElement('button'); change.textContent = 'Change folder…'; change.style.marginLeft = '12px';
-  change.onclick = chooseFolder; crumbs.appendChild(change);
+  change.onclick = () => chooseFolder({ select: selecting }); crumbs.appendChild(change);
   const dir = folderStack[folderStack.length - 1];
   const dirs = [], pdfs = [];
   try {
@@ -1362,15 +1465,40 @@ async function listFolder() {
   const path = folderStack.map(h => h.name).join('/');
   if (folderStack.length > 1) addRow(list, ICON.up, 'Up one folder', () => { folderStack.pop(); listFolder(); });
   dirs.forEach(h => addRow(list, ICON.folder, h.name, () => { folderStack.push(h); listFolder(); }));
-  pdfs.forEach(h => addRow(list, ICON.pdf, h.name.replace(/\.pdf$/i, ''), () => openFromHandle(h, path), S.key === path + '/' + h.name));
+  pdfs.forEach(h => addRow(list, ICON.pdf, h.name.replace(/\.pdf$/i, ''), () => openFromHandle(h, path), docs.some(D => D.key === path + '/' + h.name), null,
+    { key: path + '/' + h.name, handle: h, path, name: h.name }));
   if (!dirs.length && !pdfs.length) list.insertAdjacentHTML('beforeend', '<div class="msg">No PDFs in this folder.</div>');
 }
-function addRow(parent, icon, label, fn, current, meta) {
-  const b = document.createElement('button'); b.className = 'row' + (current ? ' current' : '');
-  b.innerHTML = icon + `<span class="name">${esc(label)}</span>` + (meta ? `<span class="meta">${esc(meta)}</span>` : '');
+// sel (optional) = { key, handle, path, name }: the row can be ticked in "Select several" mode.
+function addRow(parent, icon, label, fn, current, meta, sel) {
+  const b = document.createElement('button'); b.className = 'row' + (current ? ' current' : '') + (sel && selected.has(sel.key) ? ' picked' : '');
+  b.innerHTML = (sel ? '<span class="chk"></span>' : '') + icon + `<span class="name">${esc(label)}</span>` + (meta ? `<span class="meta">${esc(meta)}</span>` : '');
   b.title = label + (meta ? ' — ' + meta : '');
-  b.onclick = fn; parent.appendChild(b); return b;
+  b.onclick = e => {
+    if (sel && selecting && (e.target.closest('.chk') || selected.size)) {   // once something is ticked, tapping a title ticks it too
+      if (selected.has(sel.key)) selected.delete(sel.key); else selected.set(sel.key, sel);
+      b.classList.toggle('picked', selected.has(sel.key)); updateSelBar(); return;
+    }
+    fn();
+  };
+  parent.appendChild(b); return b;
 }
+let selecting = false; const selected = new Map();
+function setSelecting(on) {
+  selecting = on; if (!on) selected.clear();
+  $('#drawer').classList.toggle('selecting', on); $('#selToggle').classList.toggle('on', on);
+  $('#selToggle').textContent = on ? 'Done selecting' : 'Select several';
+  document.querySelectorAll('#fileGrid .row.picked').forEach(r => r.classList.remove('picked'));
+  updateSelBar();
+}
+function updateSelBar() {
+  const n = selected.size;
+  $('#selCount').textContent = n ? `${n} selected` : 'Tick the lessons you want';
+  $('#selOpen').textContent = n ? `Open ${n} lesson${n > 1 ? 's' : ''}` : 'Open'; $('#selOpen').disabled = !n;
+}
+$('#selToggle').onclick = () => setSelecting(!selecting);
+$('#selClear').onclick = () => { selected.clear(); document.querySelectorAll('#fileGrid .row.picked').forEach(r => r.classList.remove('picked')); updateSelBar(); };
+$('#selOpen').onclick = () => { const list = [...selected.values()]; setSelecting(false); closeDrawer(); openMany(list); };
 async function rememberRecent() {
   if (!S.handle) return;
   let rec = (await idb.get('recent')) || [];
@@ -1384,21 +1512,22 @@ $('#fileList').addEventListener('wheel', e => {
   e.preventDefault(); l.scrollLeft += e.deltaY;
 }, { passive: false });
 function openDrawer() { $('#drawer').classList.add('open'); $('#scrim').classList.add('show'); }
-function closeDrawer() { $('#drawer').classList.remove('open'); $('#scrim').classList.remove('show'); }
+function closeDrawer() { $('#drawer').classList.remove('open'); $('#scrim').classList.remove('show'); if (selecting) setSelecting(false); }
 async function showLessons() {
   openDrawer();
   if (folderStack.length) return listFolder();
   const list = $('#fileGrid'); $('#crumbs').innerHTML = ''; list.innerHTML = '';
   const saved = await idb.get('folder');
   if (FS_API) {
-    if (saved) addRow(list, ICON.folder, 'Open "' + saved.name + '"', openSavedFolder);
-    addRow(list, ICON.folder, saved ? 'Choose a different folder…' : 'Choose your notes folder…', chooseFolder);
+    if (saved) addRow(list, ICON.folder, 'Open "' + saved.name + '"', () => openSavedFolder());
+    addRow(list, ICON.folder, saved ? 'Choose a different folder…' : 'Choose your notes folder…', () => chooseFolder());
   }
   addRow(list, ICON.file, 'Open a single PDF…', openSinglePicker);
   const rec = (await idb.get('recent')) || [];
   if (rec.length) {
     list.insertAdjacentHTML('beforeend', '<h3 class="sub">Recent</h3>');
-    rec.forEach(r => addRow(list, ICON.clock, r.name.replace(/\.pdf$/i, ''), () => openFromHandle(r.handle, r.path), false, r.path));
+    rec.forEach(r => addRow(list, ICON.clock, r.name.replace(/\.pdf$/i, ''), () => openFromHandle(r.handle, r.path), false, r.path,
+      { key: (r.path ? r.path + '/' : '') + r.name, handle: r.handle, path: r.path, name: r.name }));
   }
 }
 async function buildStart() {
@@ -1418,8 +1547,11 @@ async function buildStart() {
   }
   const saved = FS_API ? await idb.get('folder') : null;
   if (FS_API) {
-    if (saved) big(ICON.folder, 'Open "' + saved.name + '"', 'Your notes folder', openSavedFolder, true);
-    big(ICON.folder, saved ? 'Choose a different folder' : 'Choose your notes folder', 'Pick the Google Drive folder that holds your lesson PDFs', chooseFolder, !saved);
+    if (saved) big(ICON.folder, 'Open "' + saved.name + '"', 'Your notes folder', () => openSavedFolder(), true);
+    const several = () => big(ICON.stack, 'Open several lessons', 'Tick two or three lessons and open them together in tabs', () => saved ? openSavedFolder({ select: true }) : chooseFolder({ select: true }));
+    if (saved) several();
+    big(ICON.folder, saved ? 'Choose a different folder' : 'Choose your notes folder', 'Pick the Google Drive folder that holds your lesson PDFs', () => chooseFolder(), !saved);
+    if (!saved) several();
   }
   big(ICON.file, 'Open a single PDF', 'Or drag a PDF onto this window', openSinglePicker);
   const rec = FS_API ? ((await idb.get('recent')) || []) : [];
@@ -1438,17 +1570,18 @@ window.addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth =
 window.addEventListener('dragover', e => e.preventDefault());
 window.addEventListener('drop', async e => {
   e.preventDefault(); dragDepth = 0; $('#drop').classList.remove('show');
-  const item = [...e.dataTransfer.items].find(i => i.kind === 'file'); if (!item) return;
-  if (item.getAsFileSystemHandle) {
-    const h = await item.getAsFileSystemHandle();
-    if (h && h.kind === 'file' && /\.pdf$/i.test(h.name)) return openFromHandle(h, '');
-  }
-  const f = item.getAsFile(); if (!f || !/\.pdf$/i.test(f.name)) { toast('That is not a PDF.', true); return; }
-  if (!await confirmLeave()) return;
-  openDocument(new Uint8Array(await f.arrayBuffer()), { handle: null, name: f.name, lastModified: f.lastModified });
+  const items = [...e.dataTransfer.items].filter(i => i.kind === 'file');
+  const handles = await Promise.all(items.map(i => i.getAsFileSystemHandle ? i.getAsFileSystemHandle().catch(() => null) : null));
+  const files = items.map(i => i.getAsFile());
+  const list = [];
+  items.forEach((it, n) => { const h = handles[n], f = files[n];
+    if (h && h.kind === 'file' && /\.pdf$/i.test(h.name)) list.push({ handle: h, path: '' });
+    else if (f && /\.pdf$/i.test(f.name)) list.push({ file: f }); });
+  if (!list.length) { toast('That is not a PDF.', true); return; }
+  openMany(list);
 });
 /* "Open with" from File Explorer when installed as an app */
-if ('launchQueue' in window) window.launchQueue.setConsumer(params => { if (params.files && params.files[0]) openFromHandle(params.files[0], ''); });
+if ('launchQueue' in window) window.launchQueue.setConsumer(params => { if (params.files && params.files.length) openMany(params.files.map(h => ({ handle: h, path: '' }))); });
 
 /* ======================= menus ======================= */
 // Flyouts open beside the dock, on whichever side has room.
@@ -1510,7 +1643,23 @@ function openMore(keep) {
 }
 
 /* ======================= toolbar wiring ======================= */
+// Tab strip: one tab per open lesson, only shown when two or more are open.
+function renderTabs() {
+  const bar = $('#tabs'), show = docs.length >= 2;
+  bar.classList.toggle('show', show); bar.innerHTML = '';
+  if (!show) return;
+  docs.forEach(D => {
+    const t = document.createElement('div'); t.className = 'tab' + (D === S ? ' on' : '') + (D.dirty ? ' dirty' : ''); t.title = D.name + (D.path ? ' — ' + D.path : '');
+    t.innerHTML = `<span class="tdot"></span><span class="tname">${esc(D.name.replace(/\.pdf$/i, ''))}</span><button class="tx" title="Close this lesson">×</button>`;
+    t.onclick = e => { if (e.target.closest('.tx')) closeDoc(D); else activate(D); };
+    D.tabEl = t; bar.appendChild(t);
+  });
+  const plus = document.createElement('button'); plus.className = 'tabplus'; plus.textContent = '+'; plus.title = 'Open another lesson';
+  plus.onclick = () => showLessons(); bar.appendChild(plus);
+  const on = bar.querySelector('.tab.on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
 function updateUI() {
+  docs.forEach(D => { if (D.tabEl) D.tabEl.classList.toggle('dirty', !!D.dirty); });
   const has = !!S.pdf;
   const sb = $('#saveBtn'); sb.disabled = !has || S.saving; sb.classList.toggle('dirty', S.dirty); sb.classList.toggle('saving', S.saving);
   $('#undoBtn').disabled = !S.history.length; $('#redoBtn').disabled = !S.future.length;
@@ -1582,7 +1731,8 @@ document.addEventListener('keydown', e => {
 
 setTool(prefs.tool); placeDock(); updateUI(); buildStart(); sizeLaser();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
-window.__pdfeditor = S;   // handy for debugging in the console
+Object.defineProperty(window, '__pdfeditor', { get: () => S });   // the lesson on screen, handy for debugging in the console
+window.__docs = docs;
 </script>
 </body>
 </html>
