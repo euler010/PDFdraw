@@ -44,6 +44,11 @@
   body.dock-left #tabs{margin-left:var(--dockW);margin-right:var(--sbw, 23px)}
   body.dock-left .pages{padding:16px 16px 16px calc(16px + var(--dockW))}
   body.dock-left #start{left:var(--dockW);right:0}
+  #start.over{background:var(--bg);z-index:20}
+  .card{position:relative}
+  #startBack{display:none;position:absolute;top:18px;right:18px;border:1px solid #d6dde6;background:#f7f9fb;border-radius:9px;padding:7px 12px;font:inherit;font-size:15px;color:#33465b;cursor:pointer}
+  #startBack:hover{background:#edf1f5}
+  #start.over #startBack{display:block}
   body.dock-left #drawer{left:var(--dockW);right:var(--sbw, 23px);transform:translateX(calc(-100% - var(--dockW) - 20px))}
   body.dock-left #drawer.show,body.dock-left #drawer.open{transform:none}
   body.dock-top #app{padding-top:47px}
@@ -277,6 +282,7 @@
     <div id="banner"></div>
     <div id="start">
       <div class="card">
+        <button id="startBack" title="Back to your file">Back to file ×</button>
         <h1>PDFdraw</h1>
         <div id="startButtons"></div>
         <div id="recentWrap"></div>
@@ -714,7 +720,7 @@ async function openDocument(rawBytes, meta) {
     S.lastSave = Date.now();
     await loadPdf(strokes.map((st, i) => newPageRecord(st, inserted[i])));
     viewer.scrollTop = 0; viewer.scrollLeft = 0; S.current = 0;
-    $('#start').style.display = 'none';
+    $('#start').style.display = 'none'; $('#start').classList.remove('over');
     document.title = S.name.replace(/\.pdf$/i, '') + ' – PDFdraw';
     renderTabs(); updateUI(); closeDrawer();
     if (!(await checkDraft()) && !hadInk) offerBackup();
@@ -734,7 +740,7 @@ function scrollState() {
   return { page: S.current, frac: (viewer.scrollTop - p.el.offsetTop) / Math.max(1, p.el.offsetHeight), left: viewer.scrollLeft };
 }
 function activate(D) {
-  if (S === D) { renderTabs(); return; }
+  if (S === D) { renderTabs(); hideMainMenu(); return; }
   cancelActive();
   if (jump) { cancelAnimationFrame(jump.raf); jump = null; }
   if (S.pagesEl) { S.saved = scrollState(); S.pagesEl.style.display = 'none'; }
@@ -746,7 +752,7 @@ function activate(D) {
     viewer.scrollTop = p ? p.el.offsetTop + st.frac * p.el.offsetHeight : 0; viewer.scrollLeft = st ? st.left : 0;
     D.current = st ? st.page : 0;
   }
-  $('#start').style.display = docs.length ? 'none' : '';
+  $('#start').style.display = docs.length ? 'none' : ''; $('#start').classList.remove('over');
   document.title = D.name ? D.name.replace(/\.pdf$/i, '') + ' – PDFdraw' : 'PDFdraw';
   renderBanner(); renderTabs(); updateUI();
 }
@@ -1206,7 +1212,7 @@ function snapEnd(x1, y1, x2, y2) {
 
 viewer.addEventListener('pointerdown', e => {
   showRing(e);
-  if (!S.pdf || e.target.closest('#banner')) return;
+  if (!S.pdf || e.target.closest('#banner') || e.target.closest('#start')) return;   // the main menu can sit over an open file
   closePops();
   if (e.pointerType === 'mouse' && e.button !== 0) return;
   if (e.pointerType === 'touch') {
@@ -1758,6 +1764,14 @@ async function showLessons() {
       { key: (r.path ? r.path + '/' : '') + r.name, handle: r.handle, path: r.path, name: r.name }));
   }
 }
+// The start screen, shown again over the open files from the menu; "Back to file" (or Esc) returns.
+function showMainMenu() {
+  closeDrawer(); buildStart();
+  const st = $('#start'); st.classList.toggle('over', docs.length > 0); st.style.display = '';
+}
+function hideMainMenu() { const st = $('#start'); if (!docs.length) return; st.classList.remove('over'); st.style.display = 'none'; }
+$('#startBack').onclick = hideMainMenu;
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#start').classList.contains('over') && $('#start').style.display !== 'none') hideMainMenu(); });
 async function buildStart() {
   const sb = $('#startButtons'); sb.innerHTML = '';
   const big = (icon, title, sub, fn, primary) => {
@@ -1865,6 +1879,7 @@ function srow(pop, label, options, value, fn, note) {   // one line: name on the
   r.appendChild(g); pop.appendChild(r);
 }
 const MORE_ICONS = {
+  home: '<path d="M3 11l9-7 9 7"/><path d="M5 10v9a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1v-9"/>',
   open: '<path d="M6 14l1.5-2.9A2 2 0 0 1 9.2 10H20a2 2 0 0 1 1.9 2.5l-1.5 6a2 2 0 0 1-2 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.7.9l.8 1.2a2 2 0 0 0 1.7.9H18a2 2 0 0 1 2 2v2"/>',
   erase: '<path d="M7 21h10M5.5 13.5l6-6 6 6-5 5H9z"/><path d="M11.5 7.5l3-3 6 6-3 3"/>',
   eraseAll: '<path d="M4 4h16v16H4z"/><path d="M8 16l8-8M8 10l2-2M14 16l2-2"/>',
@@ -1875,6 +1890,7 @@ const MORE_ICONS = {
 const moreIco = k => `<svg class="ico" viewBox="0 0 24 24">${MORE_ICONS[k]}</svg>`;
 function openMore(keep) {
   const pop = $('#morePop'); pop.innerHTML = '';
+  popItem(pop, 'Main Menu', () => { closePops(); showMainMenu(); }, false, moreIco('home'));
   popItem(pop, 'Open a file…', () => { closePops(); showLessons(); }, false, moreIco('open'));
   pop.appendChild(document.createElement('hr'));
   const has = !!S.pdf, cur = S.pages[S.current];
