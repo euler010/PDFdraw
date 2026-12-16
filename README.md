@@ -1,0 +1,20 @@
+# PDFdraw
+
+A browser app for presenting lesson PDFs on a SmartBoard: open a PDF from the (streamed) Google Drive notes folder, write on it while teaching, and save the ink back into the same PDF.
+
+## How it works
+- Runs in Chrome or Edge, with nothing to install. It can also be installed as an app from the browser menu, which adds a desktop icon and an "Open with" option for PDFs.
+- The PDF is read once into memory. Ink is drawn locally, so there's no lag. The file is written only on **Save**, on autosave (Off / 1 / 3 / 5 min), or when switching lessons.
+- Ink is saved inside the original PDF as standard ink annotations. It shows up in Drive's preview and other PDF viewers, and it stays erasable when the PDF is reopened in this app.
+- If the PDF was replaced outside the app (for example, saved again from Google Docs), Save asks first. You can load the new PDF and keep your ink on top of it.
+- A backup of the ink is kept in the browser, so it can be put back if a lesson PDF is re-made.
+
+## Tools
+Scroll (and click links), pen, highlighter, stroke eraser, straight line, arrow, laser pointer, undo/redo, add a blank or graph-paper page, zoom, page up/down, full screen. Under **More**: autosave, finger draws vs. finger scrolls, toolbar top/bottom, clear ink, delete an added page, save a flattened copy.
+
+Shortcuts: P pen · H highlighter · E eraser · L line · A arrow · K laser · V scroll · Ctrl+Z / Ctrl+Y · Ctrl+S · Page Up/Down.
+
+## Files
+- `index.html` – the app
+- `lib/` – PDF.js 3.11.174 and pdf-lib 1.17.1, bundled so the app works without CDN access
+- `manifest.webmanifest`, `sw.js`, `icons/` – install and offline support
