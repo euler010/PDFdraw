@@ -1263,10 +1263,10 @@ async function clearInk(all) {
   const targets = all ? S.pages : [S.pages[S.current]];
   const items = []; targets.forEach(p => p.strokes.forEach(s => items.push({ page: p, stroke: s })));
   if (!items.length) { toast('There is no ink to clear.'); return; }
-  if (all) {
-    const ok = await dialog('Clear all ink?', 'Every pen and highlighter mark on every page will be removed. Undo can bring it back.', [['Cancel', false], ['Clear all ink', true, 'danger']]);
-    if (!ok) return;
-  }
+  const ok = all
+    ? await dialog('Clear all ink?', 'Every pen, highlighter and shape mark on every page will be removed. Undo can bring it back.', [['Cancel', false], ['Clear all ink', true, 'danger']])
+    : await dialog('Clear ink on this page?', `All pen, highlighter and shape marks on page ${S.current + 1} will be removed. Undo can bring them back.`, [['Cancel', false], ['Clear this page', true, 'danger']]);
+  if (!ok) return;
   targets.forEach(p => { p.strokes = []; drawInk(p); });
   pushHistory({ type: 'remove', items });
 }
