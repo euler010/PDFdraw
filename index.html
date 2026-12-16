@@ -13,7 +13,7 @@
 <style>
   :root{
     --bar:#1f2a37; --bar2:#2b3747; --barText:#e8edf3; --muted:#9fb0c3;
-    --accent:#447cb5; --menuAccent:#97d7ff; --menuOn:#0f2f4d; --accentSoft:rgba(68,124,181,.22);
+    --accent:#447cb5; --menuAccent:#0a2472; --menuOn:#ffffff; --accentSoft:rgba(68,124,181,.22);
     --bg:#5b6573; --danger:#e5484d; --ok:#30a46c;
     --btn:58px; --dockW:47px;
   }
@@ -116,6 +116,7 @@
   #colorPop .wrow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:4px 10px 8px}
   #colorPop .wb{width:auto;height:44px}
   #colorPop .wb{min-width:0;padding:0}
+  #colorPop .wb.on svg.sq path.pen{stroke:#fff}
   #colorPop .wb svg.sq{width:100%;max-width:40px;height:30px}
   #colorPop .wrow{padding-bottom:6px}
   .wb{width:50px;height:46px;border-radius:10px;border:1px solid #d6dde6;background:#f7f9fb;display:flex;align-items:center;justify-content:center;cursor:pointer}
@@ -158,9 +159,9 @@
   .card p{color:#555;margin:0 0 20px;font-size:16px;line-height:1.45}
   .big{display:flex;align-items:center;gap:14px;width:100%;padding:10px 16px;margin:0 0 8px;border-radius:14px;border:2px solid #d6dde6;background:#f7f9fb;
     font:inherit;font-size:18px;cursor:pointer;text-align:left;color:#111}
-  .big:hover{border-color:var(--menuAccent);background:#eef8ff}
+  .big:hover{border-color:var(--menuAccent);background:#eef1f8}
   .big.primary{background:var(--menuAccent);border-color:var(--menuAccent);color:var(--menuOn)}
-  .big.primary:hover{background:#86cdf7;border-color:#86cdf7}
+  .big.primary:hover{background:#16348f;border-color:#16348f}
   .big svg{width:28px;height:28px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
   .big small{display:block;font-size:13px;opacity:.75;margin-top:2px}
   .note{font-size:14px;color:#8a4b00;background:#fff4e0;border-radius:10px;padding:10px 12px;margin-top:10px}
@@ -1144,7 +1145,7 @@ function openColorPop(keep) {
   WIDTHS[k].forEach(w => {
     const b = document.createElement('button'); b.className = 'wb' + (o.width === w ? ' on' : ''); b.title = 'Thickness ' + w;
     const sw = k === 'hl' ? (2 + w * 0.38).toFixed(1) : (0.3 + w * 1.05).toFixed(1);
-    const st = k === 'hl' ? `stroke="${o.color}" stroke-opacity=".75"` : 'stroke="#1f2328"';
+    const st = k === 'hl' ? `stroke="${o.color}" stroke-opacity=".75"` : 'class="pen" stroke="#1f2328"';
     b.innerHTML = `<svg class="sq" viewBox="0 0 40 30"><path d="M7 20 C 14 6, 22 26, 33 10" fill="none" ${st} stroke-linecap="round" stroke-width="${sw}"/></svg>`;
     b.onclick = () => { o.width = w; prefs.save(); if (!isInkTool(tool)) setTool(lastDraw); else refreshDock(); openColorPop(true); };
     row.appendChild(b);
