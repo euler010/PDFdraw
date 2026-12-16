@@ -100,7 +100,7 @@
     cursor:pointer;font:inherit;font-size:12px;color:#334}
   .fly-tool svg{width:26px;height:26px;stroke:#223;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   .fly-tool.on{background:var(--accent);color:#fff} .fly-tool.on svg{stroke:#fff}
-  .swgrid{display:grid;grid-template-columns:repeat(4,46px);gap:8px;padding:4px 8px 6px}
+  .swgrid{display:grid;grid-template-columns:repeat(5,46px);gap:8px;padding:4px 8px 6px}
   .sw{width:46px;height:46px;border-radius:50%;border:0;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(0,0,0,.2)}
   .sw.on{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--accent)}
   .wrow{display:flex;gap:6px;padding:4px 8px 8px}
@@ -327,10 +327,12 @@ const prefs = (() => {
   return p;
 })();
 
-const COLORS = ['#d42020', '#e66a00', '#ffe600', '#7cf07c', '#138a36', '#7cd3ff', '#1a5fd0', '#7b2cbf', '#c9a3ff', '#ff5fa2',
-  '#111111', '#ffffff'];   // rainbow order (red → pink), then black and white
+const COLORS = ['#d42020', '#e66a00', '#ffe600', '#7cf07c', '#138a36',
+  '#7cd3ff', '#1a5fd0', '#7b2cbf', '#c9a3ff', '#ff5fa2',
+  '#8b5a2b', '#111111', '#555b63', '#b4bac2', '#ffffff'];   // rainbow order, then brown and the neutrals (5 per row)
 const COLOR_NAMES = { '#d42020': 'Red', '#e66a00': 'Orange', '#ffe600': 'Yellow', '#7cf07c': 'Light green', '#138a36': 'Green',
-  '#7cd3ff': 'Light blue', '#1a5fd0': 'Blue', '#7b2cbf': 'Purple', '#c9a3ff': 'Lavender', '#ff5fa2': 'Pink', '#111111': 'Black', '#ffffff': 'White' };
+  '#7cd3ff': 'Light blue', '#1a5fd0': 'Blue', '#7b2cbf': 'Purple', '#c9a3ff': 'Lavender', '#ff5fa2': 'Pink',
+  '#8b5a2b': 'Brown', '#111111': 'Black', '#555b63': 'Dark grey', '#b4bac2': 'Light grey', '#ffffff': 'White' };
 const WIDTHS = { pen: [1, 2, 3.5, 6], hl: [9, 16, 26] };   // PDF points (1/72 inch)
 
 /* ======================= tiny IndexedDB store ======================= */
