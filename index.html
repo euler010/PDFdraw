@@ -42,7 +42,7 @@
   body.dock-top{--dockW:0px}
   body.dock-top #app{padding-top:52px}
   body.dock-top #dock{top:0;left:0;right:0 !important;bottom:auto;width:auto;height:52px;flex-direction:row;padding:0 6px;border-left:0;border-bottom:1px solid #b7c7d6}
-  body.dock-top #dockBody{flex-direction:row;height:100%;width:auto;overflow-x:auto;overflow-y:hidden;gap:2px;align-items:center}
+  body.dock-top #dockBody{flex-direction:row;height:100%;width:auto;max-width:100%;margin:0 auto;flex:0 1 auto;overflow-x:auto;overflow-y:hidden;gap:2px;align-items:center}
   body.dock-top .dsep{width:1px;height:30px;margin:0 6px}
   body.dock-top #pageLabel{padding:0 6px}
 
@@ -274,7 +274,7 @@ const viewer = $('#viewer');
 
 /* ======================= settings ======================= */
 const prefs = (() => {
-  const defaults = { ver: 3, smooth: 'light', eraser: 18, dockPos: 'right', autosave: 1, fingers: 'draw', tool: 'pen', dock: { side: 'right', x: 34, y: null, collapsed: false }, autoFull: true,
+  const defaults = { ver: 3, smooth: 'light', eraser: 18, dockPos: 'top', autosave: 1, fingers: 'draw', tool: 'pen', dock: { side: 'right', x: 34, y: null, collapsed: false }, autoFull: true,
     pen: { color: '#111111', width: 2 }, hl: { color: '#ffe600', width: 16 } };
   let v = {};
   try { v = JSON.parse(localStorage.getItem('pdfeditor.prefs') || '{}'); } catch (e) {}
