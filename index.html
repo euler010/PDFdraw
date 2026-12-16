@@ -73,7 +73,8 @@
   #viewer.hand .page .links a:hover{background:rgba(61,139,253,.15);outline:2px solid rgba(61,139,253,.5)}
   .page .badge{position:absolute;top:-1px;right:-1px;background:#e9eef5;color:#5b6573;font-size:12px;padding:3px 8px;border-bottom-left-radius:8px;pointer-events:none}
   #viewer.tool-eraser{cursor:cell}
-  #viewer.tool-pen,#viewer.tool-hl,#viewer.tool-line,#viewer.tool-arrow{cursor:crosshair}
+  #viewer.tool-pen,#viewer.tool-hl,#viewer.tool-line,#viewer.tool-arrow,#viewer.tool-shape{cursor:crosshair}
+  .tools-grid{display:grid;grid-template-columns:repeat(4,64px);gap:4px;padding:0 6px 6px}
   #viewer.tool-laser{cursor:none}
   #laser{position:absolute;pointer-events:none;z-index:5}
 
@@ -168,6 +169,7 @@
     <button class="db" id="fsBtn" title="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     <div class="dsep"></div>
     <button class="db opens keep" id="drawBtn" title="Drawing tools"><span class="ic"></span><b class="more"></b></button>
+    <button class="db opens" id="shapeBtn" title="Shapes"><svg viewBox="0 0 24 24"><path d="M7.5 3.5l5 8.5h-10z"/><circle cx="16.5" cy="7.5" r="4"/><rect x="5" y="14" width="14" height="6.5" rx="1"/></svg><b class="more"></b></button>
     <button class="db opens keep" id="colorBtn" title="Color and thickness"><span class="dot"></span></button>
     <button class="db" id="eraserBtn" title="Eraser (E)"><svg viewBox="0 0 24 24"><path d="M8 20h12"/><path d="M4.6 15.4l9.9-9.9a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8L11 19H8.2z"/><path d="M9 11l5 5"/></svg></button>
     <button class="db opens" id="pointBtn" title="Scroll / laser pointer"><span class="ic"></span><b class="more"></b></button>
@@ -196,6 +198,7 @@
 <div class="pop" id="drawPop"></div>
 <div class="pop" id="colorPop"></div>
 <div class="pop" id="pointPop"></div>
+<div class="pop" id="shapePop"></div>
 <div class="pop" id="morePop"></div>
 <div id="dialog"><div class="box"><h2></h2><p></p><div class="btns"></div></div></div>
 <div id="toast"></div>
@@ -653,7 +656,32 @@ function redo() { const e = S.future.pop(); if (!e) return; applyEntry(e, false)
 let tool = prefs.tool;
 const DRAW_TOOLS = ['pen', 'hl', 'line', 'arrow'], POINT_TOOLS = ['hand', 'laser'];
 let lastDraw = DRAW_TOOLS.includes(tool) ? tool : 'pen', lastPoint = POINT_TOOLS.includes(tool) ? tool : 'hand';
-const isInkTool = t => DRAW_TOOLS.includes(t);
+const isInkTool = t => DRAW_TOOLS.includes(t) || t === 'shape';
+const SHAPES = ['circle', 'ellipse', 'square', 'rect', 'triangle', 'right', 'axes'];
+const SHAPE_NAME = { circle: 'Circle', ellipse: 'Ellipse', square: 'Square', rect: 'Rectangle', triangle: 'Triangle', right: 'Right triangle', axes: 'x–y axes' };
+const SHAPE_ICON = {
+  circle: '<circle cx="12" cy="12" r="8"/>', ellipse: '<ellipse cx="12" cy="12" rx="9.5" ry="6"/>',
+  square: '<rect x="5" y="5" width="14" height="14" rx="1"/>', rect: '<rect x="3" y="7" width="18" height="10" rx="1"/>',
+  triangle: '<path d="M12 4l8.5 15h-17z"/>', right: '<path d="M5 4v15h14z"/>',
+  axes: '<path d="M5 20V4M5 20h15M2.5 6.5L5 4l2.5 2.5M17.5 17.5L20 20l-2.5 2.5"/>'
+};
+let shapeKind = SHAPES.includes(prefs.shape) ? prefs.shape : 'circle';
+// Shape outlines are built in screen pixels (relative to the page), so "up" is always up on screen.
+function shapePaths(kind, x0, y0, x1, y1, headPx) {
+  let dx = x1 - x0, dy = y1 - y0;
+  if (kind === 'circle' || kind === 'square') { const m = Math.max(Math.abs(dx), Math.abs(dy)); dx = Math.sign(dx || 1) * m; dy = Math.sign(dy || 1) * m; }
+  const L = Math.min(x0, x0 + dx), R = Math.max(x0, x0 + dx), T = Math.min(y0, y0 + dy), B = Math.max(y0, y0 + dy);
+  if (kind === 'circle' || kind === 'ellipse') {
+    const cx = (L + R) / 2, cy = (T + B) / 2, rx = (R - L) / 2, ry = (B - T) / 2, n = 96, pts = [];
+    for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2; pts.push([cx + rx * Math.cos(a), cy + ry * Math.sin(a)]); }
+    return [pts];
+  }
+  if (kind === 'square' || kind === 'rect') return [[[L, T], [R, T], [R, B], [L, B], [L, T]]];
+  if (kind === 'triangle') return [[[(L + R) / 2, T], [R, B], [L, B], [(L + R) / 2, T]]];
+  if (kind === 'right') return [[[L, T], [R, B], [L, B], [L, T]]];
+  const h = Math.min(headPx, (R - L) / 3, (B - T) / 3), w = h * 0.6;   // axes: origin at bottom-left, arrows up and right
+  return [[[L, B], [L, T]], [[L - w, T + h], [L, T], [L + w, T + h]], [[L, B], [R, B]], [[R - h, B - w], [R, B], [R - h, B + w]]];
+}
 const TOOL_ICON = {
   pen: '<path d="M4 20l1.2-4.6L16.5 4.1a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.6 18.8z"/><path d="M14.5 6l3.5 3.5"/>',
   hl: '<path d="M9 15l-3 3h-3v-1l3-3"/><path d="M6 14l8.5-8.5a2 2 0 0 1 2.8 0l1.2 1.2a2 2 0 0 1 0 2.8L10 18z"/><path d="M13 21h8"/>',
@@ -672,14 +700,15 @@ function setTool(t) {
   refreshDock();
 }
 // The color shown and chosen always belongs to the current drawing tool (pen-type tools share one; the highlighter has its own).
-function optsKey() { return (isInkTool(tool) ? tool : lastDraw) === 'hl' ? 'hl' : 'pen'; }
+function optsKey() { return (isInkTool(tool) ? tool : lastDraw) === 'hl' ? 'hl' : 'pen'; }   // shapes use the pen's color and thickness
 function refreshDock() {
   const db = $('#drawBtn'), pb = $('#pointBtn');
   db.querySelector('.ic').innerHTML = svgIcon(TOOL_ICON[lastDraw]); db.title = TOOL_NAME[lastDraw] + ' — tap again for more drawing tools';
-  db.classList.toggle('active', isInkTool(tool));
+  db.classList.toggle('active', DRAW_TOOLS.includes(tool));
   pb.querySelector('.ic').innerHTML = svgIcon(TOOL_ICON[lastPoint]); pb.title = TOOL_NAME[lastPoint] + ' — tap again for scroll / laser';
   pb.classList.toggle('active', POINT_TOOLS.includes(tool));
   $('#eraserBtn').classList.toggle('active', tool === 'eraser');
+  $('#shapeBtn').classList.toggle('active', tool === 'shape'); $('#shapeBtn').title = 'Shapes — ' + SHAPE_NAME[shapeKind] + (tool === 'shape' ? ' (tap again for other shapes)' : '');
   const k = optsKey(), o = prefs[k], dot = $('#colorBtn .dot');
   const d = k === 'hl' ? 14 + o.width * 0.35 : 10 + o.width * 2.2;
   Object.assign(dot.style, { width: d + 'px', height: d + 'px', background: o.color, opacity: k === 'hl' ? 0.8 : 1 });
@@ -691,6 +720,14 @@ function openDrawPop() {
   DRAW_TOOLS.forEach(t => { const b = document.createElement('button'); b.className = 'fly-tool' + (tool === t ? ' on' : '');
     b.innerHTML = svgIcon(TOOL_ICON[t]) + TOOL_NAME[t]; b.onclick = () => { setTool(t); closePops(); }; row.appendChild(b); });
   pop.appendChild(row); openFly(pop, $('#drawBtn'));
+}
+function openShapePop() {
+  const pop = $('#shapePop'); pop.innerHTML = '<div class="label">Shapes · drag to draw</div>';
+  const grid = document.createElement('div'); grid.className = 'tools-grid';
+  SHAPES.forEach(k => { const b = document.createElement('button'); b.className = 'fly-tool' + (tool === 'shape' && shapeKind === k ? ' on' : '');
+    b.innerHTML = svgIcon(SHAPE_ICON[k]) + SHAPE_NAME[k];
+    b.onclick = () => { shapeKind = k; prefs.shape = k; prefs.save(); setTool('shape'); closePops(); }; grid.appendChild(b); });
+  pop.appendChild(grid); openFly(pop, $('#shapeBtn'));
 }
 function openPointPop() {
   const pop = $('#pointPop'); pop.innerHTML = '<div class="label">Pointer</div>';
@@ -777,9 +814,11 @@ viewer.addEventListener('pointerdown', e => {
   const [x, y] = toUser(p, e.clientX, e.clientY);
   const o = prefs[optsKey()];
   const stroke = { id: uid(), tool, color: o.color, width: o.width, opacity: tool === 'hl' ? 0.45 : 1,
-    straight: tool === 'line' || tool === 'arrow', paths: [[x, y]] };
+    straight: tool === 'line' || tool === 'arrow' || tool === 'shape', paths: [[x, y]] };
+  if (tool === 'shape') stroke.shape = shapeKind;
   live.style.mixBlendMode = tool === 'hl' ? 'multiply' : 'normal';
-  active = { id: e.pointerId, p, stroke, start: [x, y], lastCss: [e.clientX, e.clientY] };
+  const pr0 = p.el.getBoundingClientRect();
+  active = { id: e.pointerId, p, stroke, start: [x, y], lastCss: [e.clientX, e.clientY], startCss: [e.clientX - pr0.left, e.clientY - pr0.top], sizeCss: 0 };
   if (stroke.straight) stroke.paths = [[x, y, x, y]];
   queueLive();
 });
@@ -797,6 +836,13 @@ viewer.addEventListener('pointermove', e => {
   e.preventDefault();
   if (active.eraser) { const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e]; for (const ev of (evs.length ? evs : [e])) eraseAt(ev.clientX, ev.clientY); return; }
   const { p, stroke } = active;
+  if (stroke.tool === 'shape') {
+    const r = p.el.getBoundingClientRect(), s0 = active.startCss;
+    const paths = shapePaths(stroke.shape, s0[0], s0[1], e.clientX - r.left, e.clientY - r.top, 10 + stroke.width * 3 * p.scale);
+    stroke.paths = paths.map(pts => pts.flatMap(([cx, cy]) => p.viewport.convertToPdfPoint(cx, cy)));
+    active.sizeCss = Math.max(Math.abs(e.clientX - r.left - s0[0]), Math.abs(e.clientY - r.top - s0[1]));
+    bboxCache.delete(stroke); queueLive(); return;
+  }
   if (stroke.straight) {
     let [x, y] = toUser(p, e.clientX, e.clientY);
     [x, y] = snapEnd(active.start[0], active.start[1], x, y);
@@ -818,10 +864,11 @@ function endPointer(e) {
   if (!active || e.pointerId !== active.id) return;
   if (active.laser) { active = null; return; }
   if (active.eraser) { if (active.items.length) pushHistory({ type: 'remove', items: active.items }); active = null; return; }
-  const { p, stroke } = active; active = null;
+  const { p, stroke } = active; const sizeCss = active.sizeCss; active = null;
   if (liveRaf) { cancelAnimationFrame(liveRaf); liveRaf = 0; }
   clearLive();
-  if (stroke.straight) {
+  if (stroke.tool === 'shape') { if (sizeCss < 6) return; }   // ignore taps with the shape tool
+  else if (stroke.straight) {
     const [x1, y1, x2, y2] = stroke.paths[0];
     if (Math.hypot(x2 - x1, y2 - y1) * p.scale < 4) return;   // ignore taps with line/arrow tools
   }
@@ -1244,7 +1291,7 @@ function openMore(keep) {
   pop.appendChild(document.createElement('hr'));
   popItem(pop, 'Save a flattened copy…', () => { closePops(); saveCopy(true); }, !has);
   popItem(pop, 'Save a copy as…', () => { closePops(); saveCopy(false); }, !has);
-  pop.insertAdjacentHTML('beforeend', '<div class="label" style="text-transform:none;letter-spacing:0;line-height:1.5">Keys: P pen · H highlighter · L line · A arrow · E eraser · K laser · V scroll · Ctrl+Z undo · Ctrl+S save</div>');
+  pop.insertAdjacentHTML('beforeend', '<div class="label" style="text-transform:none;letter-spacing:0;line-height:1.5">Keys: P pen · H highlighter · L line · A arrow · S shapes · E eraser · K laser · V scroll · Ctrl+Z undo · Ctrl+S save</div>');
   openFly(pop, $('#moreBtn'), keep);
 }
 
@@ -1257,13 +1304,14 @@ function updateUI() {
   $('#pageLabel').textContent = has ? `${S.current + 1}/${S.pages.length}` : '–';
   $('#prevBtn').disabled = !has || viewer.scrollTop <= 1; $('#nextBtn').disabled = !has || viewer.scrollTop + viewer.clientHeight >= viewer.scrollHeight - 1;
 }
-$('#drawBtn').onclick = () => { if (isInkTool(tool)) openDrawPop(); else { setTool(lastDraw); closePops(); } };
+$('#drawBtn').onclick = () => { if (DRAW_TOOLS.includes(tool)) openDrawPop(); else { setTool(lastDraw); closePops(); } };
 $('#pointBtn').onclick = () => { if (POINT_TOOLS.includes(tool)) openPointPop(); else { setTool(lastPoint); closePops(); } };
 $('#colorBtn').onclick = () => openColorPop();
 $('#eraserBtn').onclick = () => { setTool('eraser'); closePops(); };
 // press and hold a tool button to see its choices right away
-['drawBtn', 'pointBtn'].forEach(id => { let t = 0; const b = $('#' + id);
-  b.addEventListener('pointerdown', () => { t = setTimeout(() => { t = -1; id === 'drawBtn' ? openDrawPop() : openPointPop(); }, 450); });
+$('#shapeBtn').onclick = () => { if (tool === 'shape') openShapePop(); else { setTool('shape'); closePops(); } };
+['drawBtn', 'pointBtn', 'shapeBtn'].forEach(id => { let t = 0; const b = $('#' + id);
+  b.addEventListener('pointerdown', () => { t = setTimeout(() => { t = -1; ({ drawBtn: openDrawPop, pointBtn: openPointPop, shapeBtn: openShapePop })[id](); }, 450); });
   b.addEventListener('pointerup', e => { if (t === -1) { e.preventDefault(); b._skip = true; } clearTimeout(t); });
   b.addEventListener('click', e => { if (b._skip) { b._skip = false; e.stopImmediatePropagation(); } }, true);
   b.addEventListener('pointerleave', () => { if (t > 0) clearTimeout(t); });
@@ -1292,7 +1340,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'PageDown') { e.preventDefault(); scrollByScreen(1); return; }
   if (e.key === 'PageUp') { e.preventDefault(); scrollByScreen(-1); return; }
   if (e.key === 'Escape') { closePops(); closeDrawer(); return; }
-  const map = { p: 'pen', h: 'hl', e: 'eraser', l: 'line', a: 'arrow', k: 'laser', v: 'hand' };
+  const map = { p: 'pen', h: 'hl', e: 'eraser', l: 'line', a: 'arrow', k: 'laser', v: 'hand', s: 'shape' };
   if (map[k]) setTool(map[k]);
 });
 
