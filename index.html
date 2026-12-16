@@ -1221,12 +1221,31 @@ async function confirmLeave() {
   await clearDraft();
   return true;
 }
-function autoFull() { if (prefs.autoFull && !document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); }
+// Full screen needs a fresh tap, and so does Chrome's "Allow" prompt for a file, and entering full screen uses the tap up.
+// So: ask for file permission first; if full screen can't start afterwards, it starts on the next tap on the page.
+let pendingFull = false;
+function autoFull() {
+  if (!prefs.autoFull || document.fullscreenElement || !document.documentElement.requestFullscreen) return;
+  document.documentElement.requestFullscreen().then(() => { pendingFull = false; }).catch(() => { pendingFull = true; });
+}
+viewer.addEventListener('pointerup', () => { if (pendingFull && S.pdf) { pendingFull = false; autoFull(); } });
+async function filePermission(handle) {
+  if (!handle.queryPermission) return 'granted';
+  if (await handle.queryPermission({ mode: 'readwrite' }) === 'granted') return 'granted';
+  try { if (await handle.requestPermission({ mode: 'readwrite' }) === 'granted') return 'granted'; } catch (e) {}
+  // Editing not allowed: reading may still be (Save will ask again later).
+  try { if (await handle.queryPermission({ mode: 'read' }) === 'granted' || await handle.requestPermission({ mode: 'read' }) === 'granted') return 'read'; } catch (e) {}
+  return 'denied';
+}
 async function openFromHandle(handle, path) {
-  autoFull();
   if (!await confirmLeave()) return;
   try {
-    await ensureWrite(handle, true);
+    const perm = await filePermission(handle);
+    if (perm === 'denied') {
+      toast('The browser needs permission to open "' + handle.name + '". Tap it again and choose Allow (or "Allow on every visit").', true);
+      return;
+    }
+    autoFull();
     busy(true, 'Opening ' + handle.name + '…');
     const file = await handle.getFile();
     const bytes = new Uint8Array(await file.arrayBuffer());
