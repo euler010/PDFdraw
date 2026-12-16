@@ -1144,7 +1144,21 @@ setInterval(() => {
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden' && +prefs.autosave && S.dirty && S.handle && !S.autoPaused) save({ auto: true });
 });
-window.addEventListener('beforeunload', e => { if (S.dirty) { e.preventDefault(); e.returnValue = ''; } });
+// Browsers only allow a plain "Leave / Cancel" box when closing. If the user picks Cancel, the page keeps
+// running, so right after it we offer a real Save. (If they pick Leave, the crash-recovery copy is kept.)
+let leaveTimer = 0;
+window.addEventListener('beforeunload', e => {
+  if (!S.dirty) return;
+  writeDraft();
+  e.preventDefault(); e.returnValue = '';
+  clearTimeout(leaveTimer);
+  leaveTimer = setTimeout(async () => {
+    if (!S.dirty || $('#dialog').classList.contains('show')) return;
+    const c = await dialog('Save your ink before closing?', `"${S.name}" has ink that isn't saved yet. Save it now, then close the tab.`,
+      [['Not now', 'no'], ['Save', 'save', 'primary']]);
+    if (c === 'save') save();
+  }, 400);
+});
 
 /* ======================= pages: insert / delete / clear ======================= */
 async function insertPage(kind) {
