@@ -243,10 +243,10 @@ const prefs = (() => {
   return p;
 })();
 
-const COLORS = ['#111111', '#ffffff', '#1a5fd0', '#d42020', '#138a36', '#7b2cbf', '#e66a00',
-  '#ff5fa2', '#ffe600', '#7cf07c', '#7cd3ff'];   // black, white, blue, red, green, purple, orange, pink, yellow, light green, light blue
-const COLOR_NAMES = { '#111111': 'Black', '#ffffff': 'White', '#1a5fd0': 'Blue', '#d42020': 'Red', '#138a36': 'Green', '#7b2cbf': 'Purple',
-  '#e66a00': 'Orange', '#ff5fa2': 'Pink', '#ffe600': 'Yellow', '#7cf07c': 'Light green', '#7cd3ff': 'Light blue' };
+const COLORS = ['#d42020', '#e66a00', '#ffe600', '#7cf07c', '#138a36', '#7cd3ff', '#1a5fd0', '#7b2cbf', '#c9a3ff', '#ff5fa2',
+  '#111111', '#ffffff'];   // rainbow order (red → pink), then black and white
+const COLOR_NAMES = { '#d42020': 'Red', '#e66a00': 'Orange', '#ffe600': 'Yellow', '#7cf07c': 'Light green', '#138a36': 'Green',
+  '#7cd3ff': 'Light blue', '#1a5fd0': 'Blue', '#7b2cbf': 'Purple', '#c9a3ff': 'Lavender', '#ff5fa2': 'Pink', '#111111': 'Black', '#ffffff': 'White' };
 const WIDTHS = { pen: [1, 2, 3.5, 6], hl: [9, 16, 26] };   // PDF points (1/72 inch)
 
 /* ======================= tiny IndexedDB store ======================= */
