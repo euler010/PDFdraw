@@ -160,7 +160,7 @@
   #recentWrap .row svg{width:17px;height:17px}
   #recentWrap .row .name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
   #recentWrap .row .meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%;flex-shrink:1}
-  h3.sub{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:#6b7785;margin:18px 0 8px}
+  h3.sub{font-size:14px;font-weight:600;color:#5b6570;margin:18px 0 8px}
 
   /* ---------- drawer ---------- */
   #drawer{position:fixed;top:0;bottom:0;left:0;right:calc(var(--dockW) + var(--sbw, 23px));background:#fff;z-index:40;transform:translateX(-105%);transition:transform .2s ease;
@@ -212,11 +212,12 @@
   .pop .item{display:flex;align-items:center;gap:10px;width:100%;padding:13px 14px;border:0;background:transparent;border-radius:10px;font:inherit;font-size:17px;cursor:pointer;text-align:left;color:#111}
   .pop .item:hover{background:#f0f5fb}
   .pop .item:disabled{opacity:.4;cursor:default;background:transparent}
-  .pop .label{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#6b7785;padding:10px 14px 4px}
+  .pop .label{font-size:13px;font-weight:600;color:#5b6570;padding:10px 14px 4px}
   .pop .seg{display:flex;gap:4px;padding:2px 10px 8px}
   .pop .seg button{flex:1;border:1px solid #d6dde6;background:#f7f9fb;border-radius:9px;padding:10px 6px;font:inherit;font-size:15px;cursor:pointer}
   .pop .seg button.on{background:var(--accent);border-color:var(--accent);color:#fff}
   .pop hr{border:0;border-top:1px solid #e9edf2;margin:6px 4px}
+  #shapePop,#pointPop{min-width:0}
   #morePop{min-width:0;padding:6px}
   #morePop .item{padding:8px 10px;font-size:15px;gap:9px;border-radius:8px}
   #morePop .item svg.ico{width:19px;height:19px}
