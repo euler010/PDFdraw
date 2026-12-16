@@ -187,7 +187,7 @@
   #drawer.selecting .chk{display:inline-flex}
   .row.picked .chk{background:var(--accent);border-color:var(--accent)}
   .row.picked .chk::after{content:"✓"}
-  #drawer.selecting .row.picked{background:#e6f0ff}
+  #drawer.selecting .row.picked{background:#e3ecf5}
   #crumbs{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px;padding:6px 10px;border-bottom:1px solid #eef1f5}
   #crumbs:empty{display:none}
   #crumbs button{border:0;background:#eef2f7;border-radius:7px;padding:5px 9px;font:inherit;font-size:13.5px;cursor:pointer}
@@ -639,6 +639,7 @@ function appearance(doc, s) {
 const orderForDrawing = strokes => [...strokes.filter(s => s.tool === 'hl'), ...strokes.filter(s => s.tool !== 'hl')];
 // Builds the PDF to save: clean pages + ink as standard Ink annotations (or burned in when flatten=true).
 async function buildPdf(flatten, D = S) {
+  while (D.loading) await new Promise(r => setTimeout(r, 40));
   const doc = await L.PDFDocument.load(D.bytes, { ignoreEncryption: true, updateMetadata: false });
   const pages = doc.getPages();
   D.pages.forEach((p, i) => {
@@ -667,7 +668,11 @@ function newPageRecord(strokes, inserted) {
   return { strokes: strokes || [], inserted: !!inserted, pdfPage: null, baseW: 0, baseH: 0, el: null,
     pdfCanvas: null, ink: null, links: null, viewport: null, scale: 1, pr: 0, renderedGen: -1, previewGen: -1, rendering: -1, renderTask: null, visible: false };
 }
-async function loadPdf(records) {
+async function loadPdf(records) {   // while the new pages load, the page list and the PDF bytes don't match, so saving waits
+  const D = S; D.loading = (D.loading || 0) + 1;
+  try { return await loadPdfInner(records); } finally { D.loading--; }
+}
+async function loadPdfInner(records) {
   if (S.pdf) { try { S.pdf.destroy(); } catch (e) {} }
   S.pdf = await pdfjsLib.getDocument({ data: S.bytes.slice(), isEvalSupported: false }).promise;
   if (!S.pagesEl) { S.pagesEl = document.createElement('div'); S.pagesEl.className = 'pages'; viewer.insertBefore(S.pagesEl, viewer.firstChild); }
@@ -1506,7 +1511,7 @@ function renderBanner() {
 setInterval(() => {
   const mins = +prefs.autosave; if (!mins) return;
   for (const D of docs) {
-    if (!D.dirty || D.saving || !D.handle || D.autoPaused || (D === S && active)) continue;
+    if (!D.dirty || D.saving || D.loading || !D.handle || D.autoPaused || (D === S && active)) continue;
     if (Date.now() - D.lastSave >= mins * 60000 && Date.now() - D.lastChange > 2500) save({ auto: true }, D).then(updateUI);
   }
 }, 5000);
