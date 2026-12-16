@@ -114,7 +114,10 @@
   #colorPop{min-width:0;width:calc(5 * 32px + 4 * 8px + 2 * 10px + 2 * 8px)}
   #colorPop .label{padding-left:10px;padding-right:10px}
   #colorPop .wrow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:4px 10px 8px}
-  #colorPop .wb{width:auto;height:40px}
+  #colorPop .wb{width:auto;height:44px}
+  #colorPop .wb{min-width:0;padding:0}
+  #colorPop .wb svg.sq{width:100%;max-width:40px;height:30px}
+  #colorPop .wrow{padding-bottom:6px}
   .wb{width:50px;height:46px;border-radius:10px;border:1px solid #d6dde6;background:#f7f9fb;display:flex;align-items:center;justify-content:center;cursor:pointer}
   .wb i{display:block;border-radius:50%;background:#223}
   .wb.on{border-color:var(--menuAccent);background:var(--menuAccent)}
@@ -1135,24 +1138,26 @@ function openPointPop() {
 }
 function openColorPop(keep) {
   const k = optsKey(), o = prefs[k], pop = $('#colorPop');
-  pop.innerHTML = `<div class="label">${k === 'hl' ? 'Highlighter' : 'Pen'} color</div>`;   // the pen color is also used for lines, arrows and shapes
+  // thickness first: squiggle buttons drawn at the real line weight (the highlighter's in its color)
+  pop.innerHTML = '<div class="label">Thickness</div>';
+  const row = document.createElement('div'); row.className = 'wrow'; row.style.gridTemplateColumns = `repeat(${WIDTHS[k].length}, 1fr)`;
+  WIDTHS[k].forEach(w => {
+    const b = document.createElement('button'); b.className = 'wb' + (o.width === w ? ' on' : ''); b.title = 'Thickness ' + w;
+    const sw = k === 'hl' ? (2 + w * 0.38).toFixed(1) : (0.3 + w * 1.05).toFixed(1);
+    const st = k === 'hl' ? `stroke="${o.color}" stroke-opacity=".75"` : 'stroke="#1f2328"';
+    b.innerHTML = `<svg class="sq" viewBox="0 0 40 30"><path d="M7 20 C 14 6, 22 26, 33 10" fill="none" ${st} stroke-linecap="round" stroke-width="${sw}"/></svg>`;
+    b.onclick = () => { o.width = w; prefs.save(); if (!isInkTool(tool)) setTool(lastDraw); else refreshDock(); openColorPop(true); };
+    row.appendChild(b);
+  });
+  pop.appendChild(row);
+  pop.insertAdjacentHTML('beforeend', `<div class="label">${k === 'hl' ? 'Highlighter' : 'Pen'} color</div>`);   // the pen color is also used for lines, arrows and shapes
   const grid = document.createElement('div'); grid.className = 'swgrid';
   COLORS.filter(c => !(k === 'hl' && c === '#ffffff')).forEach(c => {
     const b = document.createElement('button'); b.className = 'sw' + (o.color === c ? ' on' : ''); b.style.background = c; b.title = COLOR_NAMES[c];
     b.onclick = () => { o.color = c; prefs.save(); if (!isInkTool(tool)) setTool(lastDraw); else refreshDock(); closePops(); };
     grid.appendChild(b);
   });
-  pop.appendChild(grid);
-  pop.insertAdjacentHTML('beforeend', '<div class="label">Thickness</div>');
-  const row = document.createElement('div'); row.className = 'wrow'; row.style.gridTemplateColumns = `repeat(${WIDTHS[k].length}, 1fr)`;
-  WIDTHS[k].forEach(w => {
-    const b = document.createElement('button'); b.className = 'wb' + (o.width === w ? ' on' : '');
-    const d = k === 'hl' ? Math.round(6 + w * 0.7) : Math.round(4 + w * 3);
-    b.innerHTML = `<i style="width:${d}px;height:${d}px;${k === 'hl' ? 'background:' + o.color + ';opacity:.8' : ''}"></i>`;
-    b.onclick = () => { o.width = w; prefs.save(); if (!isInkTool(tool)) setTool(lastDraw); else refreshDock(); openColorPop(true); };
-    row.appendChild(b);
-  });
-  pop.appendChild(row); openFly(pop, $('#colorBtn'), keep);
+  pop.appendChild(grid); openFly(pop, $('#colorBtn'), keep);
 }
 
 /* ---------- the toolbar sits between the page and the scrollbar ---------- */
