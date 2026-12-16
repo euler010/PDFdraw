@@ -94,20 +94,30 @@
   h3.sub{font-size:14px;text-transform:uppercase;letter-spacing:.05em;color:#6b7785;margin:18px 0 8px}
 
   /* ---------- drawer ---------- */
-  #drawer{position:fixed;top:0;bottom:0;left:0;width:min(460px,92vw);background:#fff;z-index:40;transform:translateX(-105%);transition:transform .2s ease;
+  #drawer{position:fixed;top:0;bottom:0;left:0;width:min(920px,96vw);background:#fff;z-index:40;transform:translateX(-105%);transition:transform .2s ease;
     display:flex;flex-direction:column;box-shadow:4px 0 30px rgba(0,0,0,.35)}
   #drawer.open{transform:none}
-  #drawer header{display:flex;align-items:center;gap:8px;padding:12px;border-bottom:1px solid #e3e8ee}
-  #drawer header h2{margin:0;font-size:20px;flex:1}
-  #crumbs{display:flex;flex-wrap:wrap;gap:4px;padding:10px 12px;border-bottom:1px solid #eef1f5}
-  #crumbs button{border:0;background:#eef2f7;border-radius:8px;padding:8px 10px;font:inherit;font-size:15px;cursor:pointer}
-  #fileList{flex:1;overflow:auto;padding:6px 8px 20px}
+  #drawer header{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 14px;border-bottom:1px solid #e3e8ee}
+  #drawer header h2{margin:0;font-size:17px;flex:1}
+  #crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:6px 10px;border-bottom:1px solid #eef1f5}
+  #crumbs button{border:0;background:#eef2f7;border-radius:7px;padding:5px 9px;font:inherit;font-size:13.5px;cursor:pointer}
+  #fileList{flex:1 1 0;min-height:0;overflow-x:auto;overflow-y:hidden;padding:6px 8px;display:grid;grid-auto-flow:column;
+    grid-template-rows:repeat(auto-fill,32px);grid-auto-columns:max-content;column-gap:10px;align-content:start}
+  #fileList::-webkit-scrollbar{height:14px}
+  #fileList::-webkit-scrollbar-track{background:#eef2f6}
+  #fileList::-webkit-scrollbar-thumb{background:#a9b8c8;border-radius:8px;border:3px solid #eef2f6}
+  #fileList .row{height:32px;padding:0 8px;gap:8px;font-size:14px;border-radius:6px;min-width:0;max-width:430px}
+  #fileList .row svg{width:17px;height:17px}
+  #fileList .row .name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  #fileList .row .meta{display:none}
+  #fileList .sub,#fileList .msg{margin:0;height:32px;display:flex;align-items:center;padding:0 8px;font-size:12px}
+  #fileList .msg{font-size:14px;color:#6b7785;text-transform:none;letter-spacing:0}
   .row{display:flex;align-items:center;gap:12px;width:100%;padding:14px 12px;border:0;background:transparent;border-radius:10px;font:inherit;font-size:17px;cursor:pointer;text-align:left;color:#111}
   .row:hover{background:#f0f5fb}
   .row.current{background:#e6f0ff;font-weight:600}
   .row svg{width:24px;height:24px;stroke:#5b6573;fill:none;stroke-width:2;flex:0 0 auto}
   .row .meta{margin-left:auto;font-size:12px;color:#7b8794;font-weight:400}
-  .closeX{border:0;background:#eef2f7;width:48px;height:48px;border-radius:12px;font-size:24px;cursor:pointer}
+  .closeX{border:0;background:#eef2f7;width:40px;height:40px;border-radius:10px;font-size:22px;cursor:pointer}
   #scrim{position:fixed;inset:0;background:rgba(0,0,0,.3);z-index:35;display:none}
   #scrim.show{display:block}
 
@@ -604,6 +614,7 @@ function setZoom(z) {
 }
 let resizeTimer;
 new ResizeObserver(() => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => {
+  sizeLaser(); placeDock();
   if (!S.pages.length) return; const p = S.pages[S.current]; const frac = (viewer.scrollTop - p.el.offsetTop) / p.el.offsetHeight;
   layout(); viewer.scrollTop = p.el.offsetTop + frac * p.el.offsetHeight; sizeLaser(); }, 120); }).observe(viewer);
 
@@ -1231,7 +1242,7 @@ async function openSavedFolder() {
 }
 async function listFolder() {
   const list = $('#fileList'), crumbs = $('#crumbs');
-  crumbs.innerHTML = ''; list.innerHTML = '<div style="padding:16px;color:#6b7785">Loading…</div>';
+  crumbs.innerHTML = ''; list.innerHTML = '<div class="msg">Loading…</div>';
   folderStack.forEach((h, i) => {
     const b = document.createElement('button'); b.textContent = (i ? '› ' : '') + h.name;
     b.onclick = () => { folderStack = folderStack.slice(0, i + 1); listFolder(); }; crumbs.appendChild(b);
@@ -1245,7 +1256,7 @@ async function listFolder() {
       if (name.startsWith('.') || name.startsWith('~')) continue;
       if (h.kind === 'directory') dirs.push(h); else if (/\.pdf$/i.test(name)) pdfs.push(h);
     }
-  } catch (err) { list.innerHTML = `<div class="note">Could not read this folder: ${esc(err.message)}</div>`; return; }
+  } catch (err) { list.innerHTML = `<div class="msg" style="color:#8a4b00">Could not read this folder: ${esc(err.message)}</div>`; return; }
   const coll = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
   dirs.sort((a, b) => coll.compare(a.name, b.name)); pdfs.sort((a, b) => coll.compare(a.name, b.name));
   list.innerHTML = '';
@@ -1253,11 +1264,12 @@ async function listFolder() {
   if (folderStack.length > 1) addRow(list, ICON.up, 'Up one folder', () => { folderStack.pop(); listFolder(); });
   dirs.forEach(h => addRow(list, ICON.folder, h.name, () => { folderStack.push(h); listFolder(); }));
   pdfs.forEach(h => addRow(list, ICON.pdf, h.name.replace(/\.pdf$/i, ''), () => openFromHandle(h, path), S.key === path + '/' + h.name));
-  if (!dirs.length && !pdfs.length) list.insertAdjacentHTML('beforeend', '<div style="padding:16px;color:#6b7785">No PDFs in this folder.</div>');
+  if (!dirs.length && !pdfs.length) list.insertAdjacentHTML('beforeend', '<div class="msg">No PDFs in this folder.</div>');
 }
 function addRow(parent, icon, label, fn, current, meta) {
   const b = document.createElement('button'); b.className = 'row' + (current ? ' current' : '');
-  b.innerHTML = icon + `<span>${esc(label)}</span>` + (meta ? `<span class="meta">${esc(meta)}</span>` : '');
+  b.innerHTML = icon + `<span class="name">${esc(label)}</span>` + (meta ? `<span class="meta">${esc(meta)}</span>` : '');
+  b.title = label + (meta ? ' — ' + meta : '');
   b.onclick = fn; parent.appendChild(b); return b;
 }
 async function rememberRecent() {
@@ -1267,6 +1279,11 @@ async function rememberRecent() {
   rec.unshift({ name: S.handle.name, path: S.path, handle: S.handle, time: Date.now() });
   await idb.set('recent', rec.slice(0, 10));
 }
+// In the list view the mouse wheel moves the columns sideways, like Windows File Explorer.
+$('#fileList').addEventListener('wheel', e => {
+  const l = e.currentTarget; if (l.scrollWidth <= l.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+  e.preventDefault(); l.scrollLeft += e.deltaY;
+}, { passive: false });
 function openDrawer() { $('#drawer').classList.add('open'); $('#scrim').classList.add('show'); }
 function closeDrawer() { $('#drawer').classList.remove('open'); $('#scrim').classList.remove('show'); }
 async function showLessons() {
@@ -1281,7 +1298,7 @@ async function showLessons() {
   addRow(list, ICON.file, 'Open a single PDF…', openSinglePicker);
   const rec = (await idb.get('recent')) || [];
   if (rec.length) {
-    list.insertAdjacentHTML('beforeend', '<h3 class="sub" style="padding:0 12px">Recent</h3>');
+    list.insertAdjacentHTML('beforeend', '<h3 class="sub">Recent</h3>');
     rec.forEach(r => addRow(list, ICON.clock, r.name.replace(/\.pdf$/i, ''), () => openFromHandle(r.handle, r.path), false, r.path));
   }
 }
