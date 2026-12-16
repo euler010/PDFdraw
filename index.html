@@ -1040,7 +1040,7 @@ function refreshDock() {
   pb.querySelector('.ic').innerHTML = svgIcon(TOOL_ICON[lastPoint]); pb.title = TOOL_NAME[lastPoint] + ' — tap again for scroll / laser';
   pb.classList.toggle('active', POINT_TOOLS.includes(tool));
   $('#eraserBtn').classList.toggle('active', tool === 'eraser'); $('#eraserBtn').title = tool === 'eraser' ? 'Eraser — tap again for sizes' : 'Eraser (E)';
-  $('#shapeBtn').classList.toggle('active', tool === 'shape'); $('#shapeBtn').title = 'Shapes — ' + SHAPE_NAME[shapeKind] + (tool === 'shape' ? ' (tap again for other shapes)' : '');
+  $('#shapeBtn').classList.toggle('active', tool === 'shape'); $('#shapeBtn').title = 'Shapes' + (tool === 'shape' ? ' — drawing ' + SHAPE_NAME[shapeKind].toLowerCase() + 's' : '');
   const k = optsKey(), o = prefs[k], dot = $('#colorBtn .dot');
   const d = k === 'hl' ? 12.6 + o.width * 0.32 : 9 + o.width * 2;
   Object.assign(dot.style, { width: d + 'px', height: d + 'px', background: o.color, opacity: k === 'hl' ? 0.8 : 1 });
@@ -1900,7 +1900,7 @@ $('#pointBtn').onclick = () => { if (POINT_TOOLS.includes(tool)) openPointPop();
 $('#colorBtn').onclick = () => openColorPop();
 $('#eraserBtn').onclick = () => { if (tool === 'eraser') openEraserPop(); else { setTool('eraser'); closePops(); } };
 // press and hold a tool button to see its choices right away
-$('#shapeBtn').onclick = () => { if (tool === 'shape') openShapePop(); else { setTool('shape'); closePops(); } };
+$('#shapeBtn').onclick = () => openShapePop();   // shapes: the list opens on the first tap
 ['drawBtn', 'pointBtn', 'shapeBtn', 'eraserBtn'].forEach(id => { let t = 0; const b = $('#' + id);
   b.addEventListener('pointerdown', () => { t = setTimeout(() => { t = -1; ({ drawBtn: openDrawPop, pointBtn: openPointPop, shapeBtn: openShapePop, eraserBtn: openEraserPop })[id](); }, 450); });
   b.addEventListener('pointerup', e => { if (t === -1) { e.preventDefault(); b._skip = true; } clearTimeout(t); });
