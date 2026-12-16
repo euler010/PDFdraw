@@ -38,6 +38,14 @@
   .tabplus{width:34px;height:32px;border:0;border-radius:8px;background:transparent;font-size:22px;color:#33465b;cursor:pointer;flex:0 0 auto;margin:0 0 2px 4px}
   .tabplus:hover{background:#e6ecf2}
 
+  /* ---------- toolbar across the top (Settings → Toolbar) ---------- */
+  body.dock-top{--dockW:0px}
+  body.dock-top #app{padding-top:52px}
+  body.dock-top #dock{top:0;left:0;right:0 !important;bottom:auto;width:auto;height:52px;flex-direction:row;padding:0 6px;border-left:0;border-bottom:1px solid #b7c7d6}
+  body.dock-top #dockBody{flex-direction:row;height:100%;width:auto;overflow-x:auto;overflow-y:hidden;gap:2px;align-items:center}
+  body.dock-top .dsep{width:1px;height:30px;margin:0 6px}
+  body.dock-top #pageLabel{padding:0 6px}
+
   /* ---------- floating dock ---------- */
   #dock{--dk:#1f2f40;--dkHover:#c6d5e3;position:fixed;z-index:30;top:0;bottom:0;right:0;width:var(--dockW);background:#dce6f0;color:var(--dk);
     border-left:1px solid #b7c7d6;display:flex;flex-direction:column;align-items:center;padding:4px 0;touch-action:none}
@@ -266,12 +274,13 @@ const viewer = $('#viewer');
 
 /* ======================= settings ======================= */
 const prefs = (() => {
-  const defaults = { ver: 2, smooth: 'light', eraser: 30, autosave: 1, fingers: 'draw', tool: 'pen', dock: { side: 'right', x: 34, y: null, collapsed: false }, autoFull: true,
+  const defaults = { ver: 3, smooth: 'light', eraser: 18, dockPos: 'right', autosave: 1, fingers: 'draw', tool: 'pen', dock: { side: 'right', x: 34, y: null, collapsed: false }, autoFull: true,
     pen: { color: '#111111', width: 2 }, hl: { color: '#ffe600', width: 16 } };
   let v = {};
   try { v = JSON.parse(localStorage.getItem('pdfeditor.prefs') || '{}'); } catch (e) {}
   const p = Object.assign({}, defaults, v);
   if (!v.ver) { p.autosave = 1; p.ver = 2; }   // version 2: autosave every minute by default
+  if (p.ver < 3) { p.eraser = 18; p.ver = 3; }   // version 3: the small eraser is the default
   p.dock = Object.assign({}, defaults.dock, v.dock);
   if (p.dock.side === 'right' && p.dock.x < 30) p.dock.x = 34;   // keep clear of the scrollbar
   p.pen = Object.assign({}, defaults.pen, v.pen); p.hl = Object.assign({}, defaults.hl, v.hl);
@@ -698,7 +707,7 @@ async function findOpen(handle) {
 /* ======================= layout & rendering ======================= */
 function layout() {
   if (!S.pages.length) return;
-  const avail = Math.max(240, viewer.clientWidth - 32 - dock.offsetWidth);
+  const avail = Math.max(240, viewer.clientWidth - 32 - (prefs.dockPos === 'top' ? 0 : dock.offsetWidth));
   const target = avail * S.zoom;
   S.layoutGen++;
   for (const p of S.pages) {
@@ -1056,6 +1065,7 @@ function openColorPop(keep) {
 /* ---------- the toolbar sits between the page and the scrollbar ---------- */
 const dock = $('#dock');
 function placeDock() {
+  document.body.classList.toggle('dock-top', prefs.dockPos === 'top');
   const sb = Math.max(0, viewer.offsetWidth - viewer.clientWidth);
   dock.style.right = sb + 'px'; document.documentElement.style.setProperty('--sbw', sb + 'px');   // the Lessons panel stops at the toolbar
 }
@@ -1705,11 +1715,22 @@ function openFly(pop, btn, keepIfOpen) {
   if (pop.classList.contains('show') && pop._btn === btn && !keepIfOpen) { closePops(); return; }
   closePops(); pop._btn = btn; pop.classList.add('show');
   const r = btn.getBoundingClientRect(), d = dock.getBoundingClientRect(), pr = pop.getBoundingClientRect();
-  let left = d.left + d.width / 2 > window.innerWidth / 2 ? d.left - pr.width - 10 : d.right + 10;
+  let left, top;
+  if (prefs.dockPos === 'top') {   // toolbar across the top: open below the button
+    left = r.left + r.width / 2 - pr.width / 2; top = d.bottom + 8;
+  } else {
+    left = d.left + d.width / 2 > window.innerWidth / 2 ? d.left - pr.width - 10 : d.right + 10;
+    top = r.top + r.height / 2 - pr.height / 2;
+  }
   left = Math.max(8, Math.min(window.innerWidth - pr.width - 8, left));
-  const top = Math.max(8, Math.min(window.innerHeight - pr.height - 8, r.top + r.height / 2 - pr.height / 2));
+  top = Math.max(8, Math.min(window.innerHeight - pr.height - 8, top));
   pop.style.left = left + 'px'; pop.style.top = top + 'px';
   btn.classList.add('open');
+}
+function applyDockPos() {
+  const p = S.pages[S.current], frac = p ? (viewer.scrollTop - p.el.offsetTop) / Math.max(1, p.el.offsetHeight) : 0;
+  placeDock(); layout(); sizeLaser();
+  if (p) viewer.scrollTop = p.el.offsetTop + frac * p.el.offsetHeight;
 }
 function closePops() { document.querySelectorAll('.pop').forEach(p => p.classList.remove('show')); }
 document.addEventListener('pointerdown', e => { if (!e.target.closest('.pop') && !e.target.closest('.opens')) closePops(); });
@@ -1748,6 +1769,7 @@ function openMore(keep) {
   seg(pop, 'Autosave', [[0, 'Off'], [1, '1 min'], [3, '3 min'], [5, '5 min']], prefs.autosave, v => { prefs.autosave = +v; prefs.save(); });
   seg(pop, 'Fingers', [['draw', 'Draw'], ['scroll', 'Scroll (pen draws)']], prefs.fingers, v => { prefs.fingers = v; prefs.save(); });
   seg(pop, 'Ink smoothing', [['off', 'Off'], ['light', 'Light'], ['more', 'More']], prefs.smooth, v => { prefs.smooth = v; prefs.save(); });
+  seg(pop, 'Toolbar', [['right', 'Right side'], ['top', 'Across the top']], prefs.dockPos, v => { prefs.dockPos = v; prefs.save(); applyDockPos(); });
   pop.appendChild(document.createElement('hr'));
   popItem(pop, 'Clear ink on this page', () => clearInk(false), !has);
   popItem(pop, 'Clear ink on all pages', () => clearInk(true), !has);
