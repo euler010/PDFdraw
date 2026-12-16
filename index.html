@@ -15,7 +15,7 @@
     --bar:#1f2a37; --bar2:#2b3747; --barText:#e8edf3; --muted:#9fb0c3;
     --accent:#3d8bfd; --accentSoft:rgba(61,139,253,.22);
     --bg:#5b6573; --danger:#e5484d; --ok:#30a46c;
-    --btn:58px; --dockW:52px;
+    --btn:58px; --dockW:47px;
   }
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:#111;
@@ -40,10 +40,37 @@
 
   /* ---------- toolbar across the top (Settings → Toolbar) ---------- */
   body.dock-top{--dockW:0px}
-  body.dock-top #app{padding-top:52px}
-  body.dock-top #dock{top:0;left:0;right:0 !important;bottom:auto;width:auto;height:52px;flex-direction:row;padding:0 6px;border-left:0;border-bottom:1px solid #b7c7d6}
-  body.dock-top #dockBody{flex-direction:row;height:100%;width:auto;max-width:100%;margin:0 auto;flex:0 1 auto;overflow-x:auto;overflow-y:hidden;gap:2px;align-items:center}
-  body.dock-top .dsep{width:1px;height:30px;margin:0 6px}
+  body.dock-top #app{padding-top:47px}
+  body.dock-top #dock{top:0;left:0;right:0 !important;bottom:auto;width:auto;height:47px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,max-content) minmax(max-content,1fr);
+    align-items:center;column-gap:10px;padding:0 10px;border-left:0;border-bottom:1px solid #b7c7d6}
+  body.dock-top #dockBody{grid-column:2;flex-direction:row;height:100%;width:auto;min-width:0;overflow-x:auto;overflow-y:hidden;gap:2px;align-items:center;scroll-behavior:smooth}
+  #lessonBox{display:none}
+  body.dock-top #lessonBox{grid-column:3;justify-self:end;display:flex;align-items:center;gap:8px;max-width:310px;min-width:135px;height:34px;padding:0 9px 0 11px;
+    border:1px solid #b7c7d6;border-radius:9px;background:#fff;font:inherit;font-size:13px;color:#1f2f40;cursor:pointer}
+  body.dock-top #lessonBox.empty{visibility:hidden}
+  body.dock-top #lessonBox.tight{max-width:170px}
+  #lessonBox:hover{border-color:var(--accent)}
+  #lessonBox .lname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1 1 auto;min-width:0;text-align:left;font-weight:600}
+  #lessonBox .lcount{font-size:12px;color:#5b6b7d;flex:0 0 auto}
+  #lessonBox .ldot{width:8px;height:8px;border-radius:50%;background:#f5a524;flex:0 0 auto;display:none}
+  #lessonBox.dirty .ldot{display:block}
+  #lessonBox .lcaret{flex:0 0 auto;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:6px solid #44566b}
+  .toolArrow{position:fixed;z-index:31;top:6px;width:27px;height:34px;border:1px solid #b7c7d6;border-radius:9px;background:#f4f7fa;color:#1f2f40;font-size:20px;line-height:1;cursor:pointer;display:none}
+  .toolArrow.show{display:block}
+  /* lesson list (drop-down) */
+  #lessonPop{min-width:360px;max-width:min(560px,94vw)}
+  .lrow{display:flex;align-items:center;gap:8px;padding:2px 4px 2px 0;border-radius:10px}
+  .lrow:hover{background:#f0f5fb}
+  #lessonPop .lrow .item{flex:1 1 auto;min-width:0;padding:9px 12px;display:block;text-align:left}
+  .lrow .item .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+  .lrow .item small{display:block;font-size:12px;color:#7b8794;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lrow.on .item{font-weight:600}
+  .lrow.on{background:#e6f0ff}
+  .lrow .ld{width:8px;height:8px;border-radius:50%;background:#f5a524;flex:0 0 auto;margin-left:10px;visibility:hidden}
+  .lrow.dirty .ld{visibility:visible}
+  .lrow .lx{width:34px;height:34px;border:0;border-radius:8px;background:transparent;font-size:20px;color:#5b6b7d;cursor:pointer;flex:0 0 auto}
+  .lrow .lx:hover{background:#dde5ee;color:#111}
+  body.dock-top .dsep{width:1px;height:27px;margin:0 5px}
   body.dock-top #pageLabel{padding:0 6px}
 
   /* ---------- floating dock ---------- */
@@ -52,9 +79,9 @@
   #dockBody{display:flex;flex-direction:column;align-items:center;gap:1px;flex:1 1 auto;width:100%;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
   #dockBody::-webkit-scrollbar{display:none}
   .dgrow{flex:1 1 auto;min-height:4px}
-  .db{width:44px;height:44px;border:0;border-radius:10px;background:transparent;color:var(--barText);display:flex;align-items:center;justify-content:center;
+  .db{width:40px;height:40px;border:0;border-radius:10px;background:transparent;color:var(--barText);display:flex;align-items:center;justify-content:center;
     cursor:pointer;padding:0;position:relative;flex:0 0 auto;font:inherit;color:var(--dk)}
-  .db svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .db svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   .db:hover{background:var(--dkHover)}
   .db:focus{outline:none}
   .db.active{background:#fff;box-shadow:inset 0 0 0 2px var(--accent);color:#1458c9}
@@ -65,8 +92,8 @@
   #saveBtn.saving svg{animation:pulse 1s infinite}
   #saveBtn.justsaved::after{content:"✓";position:absolute;top:3px;right:5px;font-size:12px;font-weight:700;color:#1d8f4e;background:none}
   @keyframes pulse{50%{opacity:.3}}
-  .dsep{width:30px;height:1px;background:#b3c3d3;margin:3px 0;flex:0 0 auto}
-  #pageLabel{font-size:13px;color:var(--dk);font-weight:600;font-variant-numeric:tabular-nums;line-height:1;padding:2px 0;text-align:center;white-space:nowrap}
+  .dsep{width:27px;height:1px;background:#b3c3d3;margin:3px 0;flex:0 0 auto}
+  #pageLabel{font-size:12px;color:var(--dk);font-weight:600;font-variant-numeric:tabular-nums;line-height:1;padding:2px 0;text-align:center;white-space:nowrap}
   /* flyout contents */
   .tools-row{display:flex;gap:4px}
   .fly-tool{width:64px;height:62px;border:0;border-radius:12px;background:#f2f5f9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
@@ -242,7 +269,9 @@
     <div id="pageLabel">–</div>
     <button class="db" id="nextBtn" title="Next page (Page Down)"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
   </div>
+  <button id="lessonBox" class="opens empty" title="Open lessons"><span class="ldot"></span><span class="lname"></span><span class="lcount"></span><span class="lcaret"></span></button>
 </div>
+<button class="toolArrow" id="toolLeft" title="More tools">‹</button><button class="toolArrow" id="toolRight" title="More tools">›</button>
 <div id="scrim"></div>
 <aside id="drawer">
   <header><h2>Lessons</h2><button class="closeX" id="drawerClose" title="Close">×</button></header>
@@ -258,6 +287,7 @@
 <div class="pop" id="pointPop"></div>
 <div class="pop" id="shapePop"></div>
 <div class="pop" id="eraserPop"></div>
+<div class="pop" id="lessonPop"></div>
 <div class="pop" id="morePop"></div>
 <div id="dialog"><div class="box"><h2></h2><p></p><div class="btns"></div></div></div>
 <div id="toast"></div>
@@ -1006,7 +1036,7 @@ function refreshDock() {
   $('#eraserBtn').classList.toggle('active', tool === 'eraser'); $('#eraserBtn').title = tool === 'eraser' ? 'Eraser — tap again for sizes' : 'Eraser (E)';
   $('#shapeBtn').classList.toggle('active', tool === 'shape'); $('#shapeBtn').title = 'Shapes — ' + SHAPE_NAME[shapeKind] + (tool === 'shape' ? ' (tap again for other shapes)' : '');
   const k = optsKey(), o = prefs[k], dot = $('#colorBtn .dot');
-  const d = k === 'hl' ? 14 + o.width * 0.35 : 10 + o.width * 2.2;
+  const d = k === 'hl' ? 12.6 + o.width * 0.32 : 9 + o.width * 2;
   Object.assign(dot.style, { width: d + 'px', height: d + 'px', background: o.color, opacity: k === 'hl' ? 0.8 : 1 });
   $('#colorBtn').title = (COLOR_NAMES[o.color] || 'Color') + ' — tap to change color or thickness';
 }
@@ -1732,7 +1762,7 @@ function openFly(pop, btn, keepIfOpen) {
 }
 function applyDockPos() {
   const p = S.pages[S.current], frac = p ? (viewer.scrollTop - p.el.offsetTop) / Math.max(1, p.el.offsetHeight) : 0;
-  placeDock(); layout(); sizeLaser();
+  placeDock(); renderTabs(); layout(); sizeLaser();
   if (p) viewer.scrollTop = p.el.offsetTop + frac * p.el.offsetHeight;
 }
 function closePops() { document.querySelectorAll('.pop').forEach(p => p.classList.remove('show')); }
@@ -1787,7 +1817,8 @@ function openMore(keep) {
 /* ======================= toolbar wiring ======================= */
 // Tab strip: one tab per open lesson, only shown when two or more are open.
 function renderTabs() {
-  const bar = $('#tabs'), show = docs.length >= 2;
+  renderLessonBox();
+  const bar = $('#tabs'), show = docs.length >= 2 && prefs.dockPos !== 'top';
   bar.classList.toggle('show', show); bar.innerHTML = '';
   if (!show) return;
   docs.forEach(D => {
@@ -1800,8 +1831,56 @@ function renderTabs() {
   plus.onclick = () => showLessons(); bar.appendChild(plus);
   const on = bar.querySelector('.tab.on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
+// With the toolbar across the top, open lessons live in a box at its right end with a drop-down list.
+function renderLessonBox() {
+  const b = $('#lessonBox'), has = docs.length > 0 && !!S.name;
+  b.classList.toggle('empty', !has); b.classList.toggle('dirty', has && !!S.dirty);
+  b.querySelector('.lname').textContent = has ? S.name.replace(/\.pdf$/i, '') : '';
+  b.querySelector('.lcount').textContent = docs.length > 1 ? `(${docs.indexOf(S) + 1} of ${docs.length})` : '';
+  b.title = has ? S.name + (docs.length > 1 ? ` — ${docs.length} lessons open` : '') : '';
+  updateToolArrows();
+}
+function openLessonPop(keep) {
+  const pop = $('#lessonPop'); pop.innerHTML = '<div class="label">Open lessons</div>';
+  docs.forEach(D => {
+    const r = document.createElement('div'); r.className = 'lrow' + (D === S ? ' on' : '') + (D.dirty ? ' dirty' : '');
+    r.innerHTML = `<span class="ld" title="Unsaved ink"></span><button class="item"><span class="nm">${esc(D.name.replace(/\.pdf$/i, ''))}</span>${D.path ? `<small>${esc(D.path)}</small>` : ''}</button><button class="lx" title="Close this lesson">×</button>`;
+    r.querySelector('.item').onclick = () => { closePops(); activate(D); };
+    r.querySelector('.lx').onclick = async () => { closePops(); await closeDoc(D); if (docs.length) openLessonPop(); };
+    pop.appendChild(r);
+  });
+  pop.appendChild(document.createElement('hr'));
+  popItem(pop, 'Open another lesson…', () => { closePops(); showLessons(); }, false,
+    '<svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>');
+  openFly(pop, $('#lessonBox'), keep);
+  // right-align the list with the box
+  const b = $('#lessonBox').getBoundingClientRect(), pr = pop.getBoundingClientRect();
+  pop.style.left = Math.max(8, Math.min(window.innerWidth - pr.width - 8, b.right - pr.width)) + 'px';
+}
+$('#lessonBox').onclick = () => { if (docs.length) openLessonPop(); };
+// When the tools don't fit across the top, arrows at their ends scroll them.
+function updateToolArrows() {
+  const body = $('#dockBody'), L = $('#toolLeft'), R = $('#toolRight');
+  // when space runs out, the lesson box gets narrower first; only then do the tools scroll
+  const box = $('#lessonBox'), bar = dock.clientWidth;
+  if (prefs.dockPos === 'top') {
+    if (!box.classList.contains('tight') && body.scrollWidth > body.clientWidth + 2) box.classList.add('tight');
+    else if (box.classList.contains('tight') && bar > body.scrollWidth + 310 + 60) box.classList.remove('tight');
+  }
+  const on = prefs.dockPos === 'top' && body.scrollWidth > body.clientWidth + 2;
+  if (!on) { L.classList.remove('show'); R.classList.remove('show'); return; }
+  const r = body.getBoundingClientRect();
+  L.style.left = (r.left - 2) + 'px'; R.style.left = (r.right - 25) + 'px';
+  L.classList.toggle('show', body.scrollLeft > 2);
+  R.classList.toggle('show', body.scrollLeft + body.clientWidth < body.scrollWidth - 2);
+}
+$('#toolLeft').onclick = () => { $('#dockBody').scrollLeft -= 220; };
+$('#toolRight').onclick = () => { $('#dockBody').scrollLeft += 220; };
+$('#dockBody').addEventListener('scroll', () => requestAnimationFrame(updateToolArrows), { passive: true });
+window.addEventListener('resize', () => requestAnimationFrame(updateToolArrows));
 function updateUI() {
   docs.forEach(D => { if (D.tabEl) D.tabEl.classList.toggle('dirty', !!D.dirty); });
+  { const b = $('#lessonBox'); b.classList.toggle('dirty', !!(S.name && S.dirty)); }
   const has = !!S.pdf;
   const sb = $('#saveBtn'); sb.disabled = !has || S.saving; sb.classList.toggle('dirty', S.dirty); sb.classList.toggle('saving', S.saving);
   $('#undoBtn').disabled = !S.history.length; $('#redoBtn').disabled = !S.future.length;
@@ -1871,7 +1950,7 @@ document.addEventListener('keydown', e => {
   if (map[k]) setTool(map[k]);
 });
 
-setTool(prefs.tool); placeDock(); updateUI(); buildStart(); sizeLaser();
+setTool(prefs.tool); placeDock(); renderTabs(); updateUI(); buildStart(); sizeLaser();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 Object.defineProperty(window, '__pdfeditor', { get: () => S });   // the lesson on screen, handy for debugging in the console
 window.__docs = docs;

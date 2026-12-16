@@ -17,7 +17,7 @@ Several lessons can be open at once in tabs: "Open multiple files" on the start 
 
 Ink smoothing (Settings → Off / Light / More, Light by default) takes the jitter out of pen and highlighter strokes while keeping deliberate corners sharp.
 
-Settings → Toolbar: Across the top (default, centered) or Right side; the choice is remembered. The eraser starts at the Small size.
+Settings → Toolbar: Across the top (default, centered) or Right side; the choice is remembered. With the toolbar across the top, a box at its right end shows the current lesson; tap it for a list of open lessons (switch, close, or open another). With the toolbar on the right, open lessons show as tabs. The eraser starts at the Small size.
 
 Shortcuts: P pen · H highlighter · E eraser · L line · A arrow · K laser · V scroll · Ctrl+Z / Ctrl+Y · Ctrl+S · Page Up/Down.
 
