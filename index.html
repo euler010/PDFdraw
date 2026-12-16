@@ -588,7 +588,7 @@ async function buildPdf(flatten, D = S) {
 /* ======================= loading a document ======================= */
 function newPageRecord(strokes, inserted) {
   return { strokes: strokes || [], inserted: !!inserted, pdfPage: null, baseW: 0, baseH: 0, el: null,
-    pdfCanvas: null, ink: null, links: null, viewport: null, scale: 1, pr: 1, renderedGen: -1, rendering: -1, renderTask: null, visible: false };
+    pdfCanvas: null, ink: null, links: null, viewport: null, scale: 1, pr: 0, renderedGen: -1, previewGen: -1, rendering: -1, renderTask: null, visible: false };
 }
 async function loadPdf(records) {
   if (S.pdf) { try { S.pdf.destroy(); } catch (e) {} }
@@ -602,7 +602,7 @@ async function loadPdf(records) {
   records.length = n;
   for (let i = 0; i < n; i++) {
     const p = records[i];
-    Object.assign(p, { pdfPage: await S.pdf.getPage(i + 1), pdfCanvas: null, ink: null, links: null, renderedGen: -1, rendering: -1, renderTask: null, visible: false });
+    Object.assign(p, { pdfPage: await S.pdf.getPage(i + 1), pdfCanvas: null, ink: null, links: null, renderedGen: -1, previewGen: -1, rendering: -1, renderTask: null, visible: false, pr: 0 });
     const vp = p.pdfPage.getViewport({ scale: 1 }); p.baseW = vp.width; p.baseH = vp.height;
     p.el = document.createElement('div'); p.el.className = 'page'; p.el.dataset.index = i;
     p.hlInk = document.createElement('canvas'); p.hlInk.className = 'hlink';
@@ -706,57 +706,112 @@ function layout() {
     p.viewport = p.pdfPage.getViewport({ scale: p.scale });
     p.el.style.width = p.viewport.width + 'px'; p.el.style.height = p.viewport.height + 'px';
   }
-  for (const p of S.pages) if (p.visible) renderPage(p);
+  scheduleRenders();
 }
 function pixelRatioFor(vp) {
   let pr = window.devicePixelRatio || 1; const max = 14e6;
   if (vp.width * vp.height * pr * pr > max) pr = Math.sqrt(max / (vp.width * vp.height));
   return pr;
 }
+/* ---------- page drawing ----------
+   Drawing a page sharply takes a while (especially on a 4K board), so it never happens while the user is scrolling:
+   during a scroll, pages that have nothing drawn yet get a quick low-detail preview; when scrolling stops, the pages
+   on screen are drawn sharply, one at a time. Pages a little way off screen keep their drawing; far-away pages let it go. */
+let lastScrollAt = 0, renderTimer = 0, renderBusy = false;
+function isScrolling() { return performance.now() - lastScrollAt < 140; }
 function onIntersect(entries, D) {
   for (const e of entries) {
     const p = D.pages[+e.target.dataset.index]; if (!p) continue;
     if (D !== S) { p.visible = false; releasePage(p); continue; }   // lessons in other tabs keep no drawn pages
     p.visible = e.isIntersecting;
-    if (p.visible) renderPage(p); else releasePage(p);
   }
+  scheduleRenders();
+}
+function scheduleRenders() {
+  clearTimeout(renderTimer);
+  // While scrolling: cheap previews only, for visible pages that show nothing yet.
+  if (isScrolling()) {
+    for (const p of S.pages) if (p.visible && !p.pdfCanvas && p.previewGen !== S.layoutGen) renderPage(p, true);
+    renderTimer = setTimeout(scheduleRenders, 160);
+    return;
+  }
+  renderTimer = setTimeout(runRenders, 30);
+}
+async function runRenders() {
+  if (renderBusy) return; renderBusy = true;
+  try {
+    for (;;) {
+      if (isScrolling()) { scheduleRenders(); return; }
+      // the visible page nearest the middle of the screen first
+      const mid = viewer.scrollTop + viewer.clientHeight / 2;
+      const todo = S.pages.filter(p => p.visible && p.renderedGen !== S.layoutGen)
+        .sort((a, b) => Math.abs(a.el.offsetTop + a.el.offsetHeight / 2 - mid) - Math.abs(b.el.offsetTop + b.el.offsetHeight / 2 - mid));
+      if (!todo.length) break;
+      await renderPage(todo[0], false);
+      if (todo[0].renderedGen !== S.layoutGen) break;   // couldn't finish (e.g. scrolled away); try again later
+    }
+    // let go of drawings for pages far from the screen (keeps memory down)
+    const top = viewer.scrollTop, h = viewer.clientHeight;
+    for (const p of S.pages) {
+      if (!p.pdfCanvas) continue;
+      const far = p.el.offsetTop + p.el.offsetHeight < top - 2.5 * h || p.el.offsetTop > top + 3.5 * h;
+      if (far && !(active && active.p === p)) releasePage(p);
+    }
+  } finally { renderBusy = false; }
 }
 function releasePage(p) {
   if (p.renderTask) { try { p.renderTask.cancel(); } catch (e) {} p.renderTask = null; }
   if (p.pdfCanvas) { p.pdfCanvas.width = p.pdfCanvas.height = 0; p.pdfCanvas.remove(); p.pdfCanvas = null; }
   if (p.ink) { p.ink.width = p.ink.height = 0; p.hlInk.width = p.hlInk.height = 0; }
-  p.renderedGen = -1; p.rendering = -1;
+  p.renderedGen = -1; p.previewGen = -1; p.rendering = -1; p.pr = 0;
 }
-async function renderPage(p) {
+async function renderPage(p, preview) {
   const gen = S.layoutGen;
   if (!p.viewport || !p.el) return;
-  if (p.renderedGen === gen || p.rendering === gen) return;
+  if (p.renderedGen === gen || (preview && p.previewGen === gen)) return;
+  if (p.rendering === gen && (preview || !p.renderingPreview)) return;
   if (p.renderTask) { try { p.renderTask.cancel(); } catch (e) {} }
-  p.rendering = gen;
-  const vp = p.viewport, pr = pixelRatioFor(vp);
+  p.rendering = gen; p.renderingPreview = !!preview;
+  const vp = p.viewport, full = pixelRatioFor(vp), pr = preview ? Math.min(full, 0.6) : full;
   const W = Math.max(1, Math.floor(vp.width * pr)), H = Math.max(1, Math.floor(vp.height * pr));
   const c = document.createElement('canvas'); c.width = W; c.height = H; c.className = 'pdf';
   const task = p.pdfPage.render({ canvasContext: c.getContext('2d', { alpha: false }), viewport: vp,
     transform: pr !== 1 ? [pr, 0, 0, pr, 0, 0] : null, annotationMode: pdfjsLib.AnnotationMode.ENABLE });
   p.renderTask = task;
-  try { await task.promise; } catch (e) { if (p.rendering === gen) p.rendering = -1; return; }
-  if (gen !== S.layoutGen || !p.visible || !S.pages.includes(p)) { if (p.rendering === gen) p.rendering = -1; return; }
-  p.renderTask = null;
+  try { await task.promise; } catch (e) { if (p.rendering === gen) p.rendering = -1; c.width = c.height = 0; return; }
+  if (p.renderTask === task) p.renderTask = null;
+  const stale = gen !== S.layoutGen || !S.pages.includes(p) || (!preview && p.renderedGen === gen);
+  if (stale || (active && active.p === p)) {   // never swap a page's drawing in the middle of a pen stroke on it
+    if (p.rendering === gen) p.rendering = -1; c.width = c.height = 0;
+    if (active && active.p === p) scheduleRenders();
+    return;
+  }
+  if (preview && p.pdfCanvas) { if (p.rendering === gen) p.rendering = -1; c.width = c.height = 0; return; }   // something better is already shown
   if (p.pdfCanvas) { p.pdfCanvas.width = p.pdfCanvas.height = 0; p.pdfCanvas.remove(); }
   p.pdfCanvas = c; p.el.insertBefore(c, p.el.firstChild);
-  p.pr = pr; p.ink.width = W; p.ink.height = H; p.hlInk.width = W; p.hlInk.height = H;
-  p.renderedGen = gen; p.rendering = -1;
-  drawInk(p); buildLinks(p);
+  p.pr = pr;
+  if (preview) p.previewGen = gen; else { p.renderedGen = gen; p.previewGen = -1; }
+  if (p.rendering === gen) p.rendering = -1;
+  drawInk(p); if (!preview) buildLinks(p);
 }
 function inkTransform(ctx, p) {
   const t = p.viewport.transform, pr = p.pr;
   ctx.setTransform(pr * t[0], pr * t[1], pr * t[2], pr * t[3], pr * t[4], pr * t[5]);
 }
+function sizeLayer(cv, on, p) {
+  const W = on ? p.pdfCanvas.width : 0, H = on ? p.pdfCanvas.height : 0;
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  cv.style.display = on ? '' : 'none';
+}
 function drawInk(p) {
-  if (p.renderedGen !== S.layoutGen || !p.ink.width) return;
-  const hl = p.hlInk.getContext('2d'), ctx = p.ink.getContext('2d');
-  for (const c of [hl, ctx]) { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, p.ink.width, p.ink.height); inkTransform(c, p); }
-  for (const s of p.strokes) drawStroke(s.tool === 'hl' ? hl : ctx, s);
+  if (!p.pdfCanvas || !p.pr) return;
+  const hasHl = p.strokes.some(s => s.tool === 'hl'), hasPen = p.strokes.some(s => s.tool !== 'hl');
+  sizeLayer(p.hlInk, hasHl, p); sizeLayer(p.ink, hasPen, p);
+  for (const [cv, on] of [[p.hlInk, hasHl], [p.ink, hasPen]]) {
+    if (!on) continue;
+    const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); inkTransform(c, p);
+    for (const s of p.strokes) if ((s.tool === 'hl') === (cv === p.hlInk)) drawStroke(c, s);
+  }
 }
 async function buildLinks(p) {
   p.links.innerHTML = '';
@@ -785,7 +840,10 @@ function updateCurrentPage() {
   if (cur !== S.current) { S.current = cur; updateUI(); }
 }
 let scrollRaf = 0;
-viewer.addEventListener('scroll', () => { if (!scrollRaf) scrollRaf = requestAnimationFrame(() => { scrollRaf = 0; updateCurrentPage(); updateUI(); }); });
+viewer.addEventListener('scroll', () => {
+  lastScrollAt = performance.now();
+  if (!scrollRaf) scrollRaf = requestAnimationFrame(() => { scrollRaf = 0; updateCurrentPage(); updateUI(); scheduleRenders(); });
+}, { passive: true });
 function scrollToPage(i, smooth = true) {
   const p = S.pages[Math.max(0, Math.min(S.pages.length - 1, i))]; if (!p) return;
   viewer.scrollTo({ top: p.el.offsetTop - 12, behavior: smooth ? 'smooth' : 'auto' });
@@ -1014,9 +1072,9 @@ function pageAt(cx, cy) {
   return pg ? S.pages[+pg.dataset.index] : null;
 }
 function attachLive(p) {
-  if (p.renderedGen !== S.layoutGen) return false;
+  if (!p.pdfCanvas || !p.pr) return false;
   if (live.parentNode !== p.el) p.el.appendChild(live);
-  if (live.width !== p.ink.width || live.height !== p.ink.height) { live.width = p.ink.width; live.height = p.ink.height; }
+  if (live.width !== p.pdfCanvas.width || live.height !== p.pdfCanvas.height) { live.width = p.pdfCanvas.width; live.height = p.pdfCanvas.height; }
   live.style.display = 'block'; return true;
 }
 function clearLive() {
@@ -1130,7 +1188,7 @@ function endPointer(e) {
   bboxCache.delete(stroke);
   stroke.paths = stroke.paths.map(path => path.map(r2));
   p.strokes.push(stroke);
-  if (stroke.tool === 'hl') drawInk(p); else { const ctx = p.ink.getContext('2d'); inkTransform(ctx, p); drawStroke(ctx, stroke); }
+  if (stroke.tool === 'hl' || !p.ink.width) drawInk(p); else { const ctx = p.ink.getContext('2d'); inkTransform(ctx, p); drawStroke(ctx, stroke); }
   pushHistory({ type: 'add', items: [{ page: p, stroke }] });
 }
 viewer.addEventListener('pointerup', endPointer);
