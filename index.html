@@ -20,26 +20,26 @@
   #app{display:flex;flex-direction:column;height:100%}
 
   /* ---------- floating dock ---------- */
-  #dock{position:fixed;z-index:30;background:rgba(31,42,55,.94);color:var(--barText);border-radius:16px;padding:4px 5px 6px;
+  #dock{--dk:#1f2f40;--dkHover:#c6d5e3;position:fixed;z-index:30;background:rgba(220,230,240,.96);color:var(--dk);border:1px solid #b7c7d6;border-radius:16px;padding:4px 5px 6px;
     box-shadow:0 6px 24px rgba(0,0,0,.4);display:flex;flex-direction:column;align-items:center;gap:2px;width:60px;touch-action:none;
     backdrop-filter:blur(6px)}
   #grip{width:100%;height:22px;display:flex;align-items:center;justify-content:center;gap:4px;cursor:grab;border-radius:10px;touch-action:none}
-  #grip i{width:5px;height:5px;border-radius:50%;background:#7d8ea3;display:block}
-  #grip:hover{background:var(--bar2)} #grip.dragging{cursor:grabbing}
+  #grip i{width:5px;height:5px;border-radius:50%;background:#7a8ea4;display:block}
+  #grip:hover{background:var(--dkHover)} #grip.dragging{cursor:grabbing}
   #dockBody{display:flex;flex-direction:column;align-items:center;gap:2px}
   .db{width:50px;height:46px;border:0;border-radius:11px;background:transparent;color:var(--barText);display:flex;align-items:center;justify-content:center;
-    cursor:pointer;padding:0;position:relative;flex:0 0 auto;font:inherit}
+    cursor:pointer;padding:0;position:relative;flex:0 0 auto;font:inherit;color:var(--dk)}
   .db svg{width:25px;height:25px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-  .db:hover{background:var(--bar2)}
-  .db.active{background:var(--accentSoft);box-shadow:inset 0 0 0 2px var(--accent)}
+  .db:hover{background:var(--dkHover)}
+  .db.active{background:#fff;box-shadow:inset 0 0 0 2px var(--accent);color:#1458c9}
   .db:disabled{opacity:.3;cursor:default;background:transparent}
-  .db .more{position:absolute;right:4px;bottom:4px;width:0;height:0;border-left:6px solid transparent;border-bottom:6px solid #9fb0c3}
-  .db .dot{display:block;border-radius:50%;box-shadow:0 0 0 2px rgba(255,255,255,.85),0 0 0 3px rgba(0,0,0,.35)}
+  .db .more{position:absolute;right:4px;bottom:4px;width:0;height:0;border-left:6px solid transparent;border-bottom:6px solid #6f8399}
+  .db .dot{display:block;border-radius:50%;box-shadow:0 0 0 2px #fff,0 0 0 3px rgba(0,0,0,.3)}
   #saveBtn.dirty::after{content:"";position:absolute;top:6px;right:7px;width:9px;height:9px;border-radius:50%;background:#f5a524}
   #saveBtn.saving svg{animation:pulse 1s infinite}
   @keyframes pulse{50%{opacity:.3}}
-  .dsep{width:34px;height:1px;background:#3a4657;margin:3px 0;flex:0 0 auto}
-  #pageLabel{font-size:13px;color:var(--barText);font-variant-numeric:tabular-nums;line-height:1;padding:2px 0;text-align:center;white-space:nowrap}
+  .dsep{width:34px;height:1px;background:#b3c3d3;margin:3px 0;flex:0 0 auto}
+  #pageLabel{font-size:13px;color:var(--dk);font-weight:600;font-variant-numeric:tabular-nums;line-height:1;padding:2px 0;text-align:center;white-space:nowrap}
   #dock.collapsed .db:not(.keep), #dock.collapsed .dsep, #dock.collapsed #pageLabel{display:none}
   /* flyout contents */
   .tools-row{display:flex;gap:4px}
@@ -58,6 +58,12 @@
   /* ---------- viewer ---------- */
   #viewer{flex:1 1 auto;overflow:auto;position:relative;background:var(--bg);touch-action:pan-x pan-y}
   #viewer.drawing{touch-action:none}
+  #viewer::-webkit-scrollbar{width:23px;height:23px}
+  #viewer::-webkit-scrollbar-track{background:#4a535f}
+  #viewer::-webkit-scrollbar-thumb{background:#c9d3de;border-radius:12px;border:4px solid #4a535f;min-height:60px}
+  #viewer::-webkit-scrollbar-thumb:hover{background:#e2e8ef}
+  #viewer::-webkit-scrollbar-thumb:active{background:#fff}
+  #viewer::-webkit-scrollbar-corner{background:#4a535f}
   #pages{display:flex;flex-direction:column;align-items:center;gap:16px;padding:16px;min-width:min-content}
   .page{position:relative;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.35);flex:0 0 auto}
   .page canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
@@ -171,10 +177,11 @@
     <button class="db" id="redoBtn" title="Redo (Ctrl+Y)" disabled><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
     <button class="db opens" id="addPageBtn" title="Add a blank or graph-paper page" disabled><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v6M9 14h6"/></svg></button>
     <div class="dsep"></div>
-    <button class="db" id="prevBtn" title="Previous page (Page Up)"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+    <button class="db" id="prevBtn" title="Scroll up (Page Up)"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
     <div id="pageLabel">–</div>
-    <button class="db" id="nextBtn" title="Next page (Page Down)"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+    <button class="db" id="nextBtn" title="Scroll down (Page Down)"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
     <div class="dsep"></div>
+    <button class="db" id="fsBtn" title="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     <button class="db" id="saveBtn" title="Save (Ctrl+S)" disabled><svg viewBox="0 0 24 24"><path d="M5 3h11l4 4v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 1-2z"/><path d="M8 3v5h7V3"/><rect x="7" y="13" width="10" height="6" rx="1"/></svg></button>
     <button class="db opens" id="moreBtn" title="Lessons, zoom and settings"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/></svg></button>
   </div>
@@ -208,13 +215,14 @@ const viewer = $('#viewer'), pagesEl = $('#pages');
 
 /* ======================= settings ======================= */
 const prefs = (() => {
-  const defaults = { ver: 2, autosave: 1, fingers: 'draw', tool: 'pen', dock: { side: 'right', x: 14, y: null, collapsed: false },
+  const defaults = { ver: 2, autosave: 1, fingers: 'draw', tool: 'pen', dock: { side: 'right', x: 34, y: null, collapsed: false }, autoFull: true,
     pen: { color: '#111111', width: 2 }, hl: { color: '#ffe600', width: 16 } };
   let v = {};
   try { v = JSON.parse(localStorage.getItem('pdfeditor.prefs') || '{}'); } catch (e) {}
   const p = Object.assign({}, defaults, v);
   if (!v.ver) { p.autosave = 1; p.ver = 2; }   // version 2: autosave every minute by default
   p.dock = Object.assign({}, defaults.dock, v.dock);
+  if (p.dock.side === 'right' && p.dock.x < 30) p.dock.x = 34;   // keep clear of the scrollbar
   p.pen = Object.assign({}, defaults.pen, v.pen); p.hl = Object.assign({}, defaults.hl, v.hl);
   p.save = () => { try { localStorage.setItem('pdfeditor.prefs', JSON.stringify(p)); } catch (e) {} };
   return p;
@@ -564,7 +572,7 @@ function updateCurrentPage() {
   if (cur !== S.current) { S.current = cur; updateUI(); }
 }
 let scrollRaf = 0;
-viewer.addEventListener('scroll', () => { if (!scrollRaf) scrollRaf = requestAnimationFrame(() => { scrollRaf = 0; updateCurrentPage(); }); });
+viewer.addEventListener('scroll', () => { if (!scrollRaf) scrollRaf = requestAnimationFrame(() => { scrollRaf = 0; updateCurrentPage(); updateUI(); }); });
 function scrollToPage(i, smooth = true) {
   const p = S.pages[Math.max(0, Math.min(S.pages.length - 1, i))]; if (!p) return;
   viewer.scrollTo({ top: p.el.offsetTop - 12, behavior: smooth ? 'smooth' : 'auto' });
@@ -1095,7 +1103,9 @@ async function confirmLeave() {
   await clearDraft();
   return true;
 }
+function autoFull() { if (prefs.autoFull && !document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); }
 async function openFromHandle(handle, path) {
+  autoFull();
   if (!await confirmLeave()) return;
   try {
     await ensureWrite(handle, true);
@@ -1262,8 +1272,7 @@ function openMore(keep) {
   [['−', () => setZoom(S.zoom / 1.25)], ['Fit width', () => setZoom(1)], ['+', () => setZoom(S.zoom * 1.25)]].forEach(([t, fn]) => {
     const b = document.createElement('button'); b.textContent = t; b.disabled = !has; b.onclick = () => { fn(); openMore(true); }; zr.appendChild(b); });
   pop.appendChild(zr);
-  popItem(pop, document.fullscreenElement ? 'Exit full screen' : 'Full screen', () => { closePops();
-    if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); });
+  seg(pop, 'Full screen when a lesson opens', [[true, 'On'], [false, 'Off']], !!prefs.autoFull, v => { prefs.autoFull = v === true || v === 'true'; prefs.save(); });
   pop.appendChild(document.createElement('hr'));
   seg(pop, 'Autosave', [[0, 'Off'], [1, '1 min'], [3, '3 min'], [5, '5 min']], prefs.autosave, v => { prefs.autosave = +v; prefs.save(); });
   seg(pop, 'Fingers', [['draw', 'Draw'], ['scroll', 'Scroll (pen draws)']], prefs.fingers, v => { prefs.fingers = v; prefs.save(); });
@@ -1274,7 +1283,7 @@ function openMore(keep) {
   pop.appendChild(document.createElement('hr'));
   popItem(pop, 'Save a flattened copy…', () => { closePops(); saveCopy(true); }, !has);
   popItem(pop, 'Save a copy as…', () => { closePops(); saveCopy(false); }, !has);
-  popItem(pop, 'Put the toolbar back on the right', () => { prefs.dock = { side: 'right', x: 14, y: null, collapsed: false }; prefs.save(); placeDock(); closePops(); });
+  popItem(pop, 'Put the toolbar back on the right', () => { prefs.dock = { side: 'right', x: 34, y: null, collapsed: false }; prefs.save(); placeDock(); closePops(); });
   pop.insertAdjacentHTML('beforeend', '<div class="label" style="text-transform:none;letter-spacing:0;line-height:1.5">Tip: drag the dots at the top of the toolbar to move it; tap them to shrink it.<br>Keys: P pen · H highlighter · L line · A arrow · E eraser · K laser · V scroll · Ctrl+Z undo · Ctrl+S save</div>');
   openFly(pop, $('#moreBtn'), keep);
 }
@@ -1286,7 +1295,7 @@ function updateUI() {
   $('#undoBtn').disabled = !S.history.length; $('#redoBtn').disabled = !S.future.length;
   $('#addPageBtn').disabled = !has;
   $('#pageLabel').textContent = has ? `${S.current + 1}/${S.pages.length}` : '–';
-  $('#prevBtn').disabled = !has || S.current === 0; $('#nextBtn').disabled = !has || S.current >= S.pages.length - 1;
+  $('#prevBtn').disabled = !has || viewer.scrollTop <= 1; $('#nextBtn').disabled = !has || viewer.scrollTop + viewer.clientHeight >= viewer.scrollHeight - 1;
 }
 $('#drawBtn').onclick = () => { if (isInkTool(tool)) openDrawPop(); else { setTool(lastDraw); closePops(); } };
 $('#pointBtn').onclick = () => { if (POINT_TOOLS.includes(tool)) openPointPop(); else { setTool(lastPoint); closePops(); } };
@@ -1301,9 +1310,17 @@ $('#eraserBtn').onclick = () => { setTool('eraser'); closePops(); };
 });
 $('#drawerClose').onclick = closeDrawer; $('#scrim').onclick = closeDrawer;
 $('#saveBtn').onclick = () => save();
+function toggleFull() { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else document.documentElement.requestFullscreen().catch(() => {}); }
+const FS_ICON_IN = '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', FS_ICON_OUT = '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>';
+$('#fsBtn').onclick = toggleFull;
+document.addEventListener('fullscreenchange', () => { const on = !!document.fullscreenElement;
+  $('#fsBtn').innerHTML = svgIcon(on ? FS_ICON_OUT : FS_ICON_IN); $('#fsBtn').title = on ? 'Exit full screen' : 'Full screen';
+  setTimeout(placeDock, 50); });
 $('#undoBtn').onclick = undo; $('#redoBtn').onclick = redo;
 $('#addPageBtn').onclick = openAddPage; $('#moreBtn').onclick = () => openMore();
-$('#prevBtn').onclick = () => scrollToPage(S.current - 1); $('#nextBtn').onclick = () => scrollToPage(S.current + 1);
+// Up/Down move by most of a screen (not page by page), so the page breaks can sit anywhere on the screen.
+function scrollByScreen(dir) { viewer.scrollBy({ top: dir * viewer.clientHeight * 0.8, behavior: 'smooth' }); }
+$('#prevBtn').onclick = () => scrollByScreen(-1); $('#nextBtn').onclick = () => scrollByScreen(1);
 viewer.addEventListener('wheel', e => { if (e.ctrlKey && S.pdf) { e.preventDefault(); setZoom(S.zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1)); } }, { passive: false });
 document.addEventListener('keydown', e => {
   if ($('#dialog').classList.contains('show')) return;
@@ -1312,8 +1329,8 @@ document.addEventListener('keydown', e => {
   if (mod && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
   if (mod && k === 'y') { e.preventDefault(); redo(); return; }
   if (mod || e.altKey) return;
-  if (e.key === 'PageDown') { e.preventDefault(); scrollToPage(S.current + 1); return; }
-  if (e.key === 'PageUp') { e.preventDefault(); scrollToPage(S.current - 1); return; }
+  if (e.key === 'PageDown') { e.preventDefault(); scrollByScreen(1); return; }
+  if (e.key === 'PageUp') { e.preventDefault(); scrollByScreen(-1); return; }
   if (e.key === 'Escape') { closePops(); closeDrawer(); return; }
   const map = { p: 'pen', h: 'hl', e: 'eraser', l: 'line', a: 'arrow', k: 'laser', v: 'hand' };
   if (map[k]) setTool(map[k]);

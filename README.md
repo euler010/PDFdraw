@@ -11,7 +11,7 @@ A browser app for presenting lesson PDFs on a SmartBoard: open a PDF from the (s
 - A backup of the saved ink is also kept in the browser, so it can be put back if a lesson PDF is re-made.
 
 ## Tools
-A small floating toolbar (drag the dots to move it, tap them to shrink it). Drawing tools: pen, highlighter, line, arrow (tap the tool button again for the others). Color button: 11 colors including white, plus thickness. Also eraser, scroll/laser pointer, undo/redo, add a blank or graph-paper page, page up/down, save. Under **More**: open a lesson, zoom, full screen, autosave, finger draws vs. finger scrolls, clear ink, delete an added page, save a flattened copy.
+A small floating toolbar (drag the dots to move it, tap them to shrink it). Drawing tools: pen, highlighter, line, arrow (tap the tool button again for the others). Color button: 11 colors including white, plus thickness. Also eraser, scroll/laser pointer, undo/redo, add a blank or graph-paper page, scroll up/down (by most of a screen, so page breaks can sit anywhere), full screen, save. The app goes full screen when a lesson opens (can be turned off). Under **More**: open a lesson, zoom, autosave, finger draws vs. finger scrolls, clear ink, delete an added page, save a flattened copy.
 
 Shortcuts: P pen · H highlighter · E eraser · L line · A arrow · K laser · V scroll · Ctrl+Z / Ctrl+Y · Ctrl+S · Page Up/Down.
 
