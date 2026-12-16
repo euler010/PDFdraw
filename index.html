@@ -987,8 +987,28 @@ function applyEntry(e, inverse) {
   const first = [...touched][0]; const idx = S.pages.indexOf(first);
   if (idx >= 0 && !first.visible) scrollToPage(idx);
 }
-function undo() { const e = S.history.pop(); if (!e) return; applyEntry(e, true); S.future.push(e); markDirty(); }
-function redo() { const e = S.future.pop(); if (!e) return; applyEntry(e, false); S.history.push(e); markDirty(); }
+let undoBusy = false;
+async function applyPageEntry(e, inverse) {   // undo/redo of adding (or deleting) an added page
+  const showing = e.insert !== inverse;        // should the page be in the document afterwards?
+  const recs = S.pages.slice(), at = recs.indexOf(e.rec);
+  if (showing && at < 0) recs.splice(Math.min(e.idx, recs.length), 0, e.rec);
+  else if (!showing && at >= 0) recs.splice(at, 1);
+  S.bytes = new Uint8Array(showing ? e.withPage : e.withoutPage);
+  S.structChanged = true; S.bytesVer++; await loadPdf(recs);
+  requestAnimationFrame(() => scrollToPage(showing ? e.idx : Math.max(0, e.idx - 1), false));
+}
+async function undo() {
+  if (undoBusy) return; const D = S, e = D.history.pop(); if (!e) return;
+  if (e.type === 'page') { undoBusy = true; busy(true, e.insert ? 'Removing the added page…' : 'Restoring the page…'); try { await applyPageEntry(e, true); } catch (err) { D.history.push(e); toast('Could not undo: ' + err.message, true); return; } finally { undoBusy = false; busy(false); } }
+  else applyEntry(e, true);
+  D.future.push(e); markDirty(); updateUI();
+}
+async function redo() {
+  if (undoBusy) return; const D = S, e = D.future.pop(); if (!e) return;
+  if (e.type === 'page') { undoBusy = true; busy(true, e.insert ? 'Adding the page back…' : 'Removing the page…'); try { await applyPageEntry(e, false); } catch (err) { D.future.push(e); toast('Could not redo: ' + err.message, true); return; } finally { undoBusy = false; busy(false); } }
+  else applyEntry(e, false);
+  D.history.push(e); markDirty(); updateUI();
+}
 
 /* ======================= tools & input ======================= */
 let tool = prefs.tool;
@@ -1503,9 +1523,10 @@ async function insertPage(kind) {
       for (let i = 0, x = 0; x <= w + 0.1; i++, x += step) pg.drawLine({ start: { x, y: 0 }, end: { x, y: h }, thickness: i % 4 ? 0.4 : 0.9, color: i % 4 ? light : dark });
       for (let i = 0, y = h; y >= -0.1; i++, y -= step) pg.drawLine({ start: { x: 0, y }, end: { x: w, y }, thickness: i % 4 ? 0.4 : 0.9, color: i % 4 ? light : dark });
     }
-    S.bytes = new Uint8Array(await doc.save());
-    const recs = S.pages.slice(); recs.splice(idx + 1, 0, newPageRecord([], true));
-    S.structChanged = true; S.bytesVer++; await loadPdf(recs); markDirty();
+    const before = S.bytes; S.bytes = new Uint8Array(await doc.save());
+    const rec = newPageRecord([], true), recs = S.pages.slice(); recs.splice(idx + 1, 0, rec);
+    S.structChanged = true; S.bytesVer++; await loadPdf(recs);
+    pushHistory({ type: 'page', insert: true, rec, idx: idx + 1, withoutPage: before, withPage: S.bytes });
     requestAnimationFrame(() => scrollToPage(idx + 1));
     toast(kind === 'graph' ? 'Graph-paper page added.' : 'Blank page added.');
   } catch (err) { toast('Could not add a page: ' + err.message, true); }
@@ -1515,15 +1536,16 @@ async function deleteInsertedPage() {
   closePops();
   const idx = S.current, p = S.pages[idx]; if (!p || !p.inserted) return;
   if (p.strokes.length) {
-    const ok = await dialog('Delete this added page?', 'The page and the writing on it will be removed. You can still choose not to save.', [['Cancel', false], ['Delete page', true, 'danger']]);
+    const ok = await dialog('Delete this added page?', 'The page and the writing on it will be removed. Undo brings it back.', [['Cancel', false], ['Delete page', true, 'danger']]);
     if (!ok) return;
   }
   busy(true, 'Removing page…');
   try {
     const doc = await L.PDFDocument.load(S.bytes, { ignoreEncryption: true, updateMetadata: false });
-    doc.removePage(idx); S.bytes = new Uint8Array(await doc.save());
+    const before = S.bytes; doc.removePage(idx); S.bytes = new Uint8Array(await doc.save());
     const recs = S.pages.slice(); recs.splice(idx, 1);
-    S.structChanged = true; S.bytesVer++; await loadPdf(recs); markDirty(); requestAnimationFrame(() => scrollToPage(Math.max(0, idx - 1), false));
+    S.structChanged = true; S.bytesVer++; await loadPdf(recs);
+    pushHistory({ type: 'page', insert: false, rec: p, idx, withoutPage: S.bytes, withPage: before }); requestAnimationFrame(() => scrollToPage(Math.max(0, idx - 1), false));
   } catch (err) { toast('Could not remove the page: ' + err.message, true); }
   finally { busy(false); }
 }
