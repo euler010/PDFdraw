@@ -149,6 +149,12 @@
   .big svg{width:28px;height:28px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
   .big small{display:block;font-size:13px;opacity:.75;margin-top:2px}
   .note{font-size:14px;color:#8a4b00;background:#fff4e0;border-radius:10px;padding:10px 12px;margin-top:10px}
+  /* start screen: compact list of recent documents */
+  h3.recentTitle{font-size:15px;font-weight:600;color:#4a5868;margin:16px 0 4px}
+  #recentWrap .row{padding:5px 10px;gap:10px;font-size:15px;border-radius:7px}
+  #recentWrap .row svg{width:17px;height:17px}
+  #recentWrap .row .name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  #recentWrap .row .meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%;flex-shrink:1}
   h3.sub{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:#6b7785;margin:18px 0 8px}
 
   /* ---------- drawer ---------- */
@@ -1662,7 +1668,7 @@ async function rememberRecent() {
   let rec = (await idb.get('recent')) || [];
   rec = rec.filter(r => !(r.name === S.handle.name && r.path === S.path));
   rec.unshift({ name: S.handle.name, path: S.path, handle: S.handle, time: Date.now() });
-  await idb.set('recent', rec.slice(0, 10));
+  await idb.set('recent', rec.slice(0, 20));
 }
 // In the list view the mouse wheel moves the columns sideways, like Windows File Explorer.
 $('#fileList').addEventListener('wheel', e => {
@@ -1716,8 +1722,8 @@ async function buildStart() {
   const rec = FS_API ? ((await idb.get('recent')) || []) : [];
   const rw = $('#recentWrap'); rw.innerHTML = '';
   if (rec.length) {
-    rw.insertAdjacentHTML('beforeend', '<h3 class="sub">Recent lessons</h3>');
-    rec.slice(0, 6).forEach(r => addRow(rw, ICON.clock, r.name.replace(/\.pdf$/i, ''), () => openFromHandle(r.handle, r.path), false, r.path));
+    rw.insertAdjacentHTML('beforeend', '<h3 class="recentTitle">Recent Documents</h3>');
+    rec.slice(0, 20).forEach(r => addRow(rw, ICON.clock, r.name.replace(/\.pdf$/i, ''), () => openFromHandle(r.handle, r.path), false, r.path));
   }
   if (!FS_API) $('#supportNote').innerHTML = '<div class="note">This browser can\'t save back into your folder. Use Chrome or Edge on the SmartBoard to save over the original PDF. Here, Save will download a copy.</div>';
 }
