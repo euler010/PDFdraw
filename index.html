@@ -118,9 +118,10 @@
     display:flex;flex-direction:column;box-shadow:4px 0 30px rgba(0,0,0,.35)}
   #drawer.open{transform:none}
   #drawer header{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 14px;border-bottom:1px solid #e3e8ee}
-  #drawer header h2{margin:0;font-size:17px;flex:1;text-align:center}
+  #drawer header h2{margin:0;font-size:17px;flex:1;text-align:center;padding-left:40px}
   .selToggle{border:1px solid #c9d4df;background:#f4f7fa;border-radius:9px;padding:8px 12px;font:inherit;font-size:14px;cursor:pointer;color:#22364b}
-  .selToggle.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  #crumbs .selToggle{margin-left:4px;border:1px solid #c9d4df;background:#f4f7fa}
+  #crumbs .selToggle.on{background:var(--accent);border-color:var(--accent);color:#fff}
   #selBar{display:none;align-items:center;justify-content:center;gap:12px;padding:10px;border-top:1px solid #e3e8ee;background:#f7f9fb;font-size:15px}
   #drawer.selecting #selBar{display:flex}
   #selBar button{border:1px solid #c9d4df;background:#fff;border-radius:9px;padding:10px 16px;font:inherit;font-size:15px;cursor:pointer}
@@ -234,8 +235,9 @@
 </div>
 <div id="scrim"></div>
 <aside id="drawer">
-  <header><button class="selToggle" id="selToggle" title="Tick several lessons and open them together">Select several</button><h2>Lessons</h2><button class="closeX" id="drawerClose" title="Close">×</button></header>
+  <header><h2>Lessons</h2><button class="closeX" id="drawerClose" title="Close">×</button></header>
   <div id="crumbs"></div>
+  <button class="selToggle" id="selToggle" title="Tick several lessons and open them together" style="display:none">Select several</button>
   <div id="fileList"><div id="fileGrid"></div></div>
   <div id="selBar"><span id="selCount">Tick the lessons you want</span><button id="selClear">Clear</button><button id="selOpen" class="primary" disabled>Open</button></div>
 </aside>
@@ -1506,6 +1508,7 @@ async function listFolder() {
   });
   const change = document.createElement('button'); change.textContent = 'Change folder…'; change.style.marginLeft = '12px';
   change.onclick = () => chooseFolder({ select: selecting }); crumbs.appendChild(change);
+  selBtn.style.display = ''; crumbs.appendChild(selBtn);
   const dir = folderStack[folderStack.length - 1];
   const dirs = [], pdfs = [];
   try {
@@ -1538,7 +1541,7 @@ function addRow(parent, icon, label, fn, current, meta, sel) {
   };
   parent.appendChild(b); return b;
 }
-let selecting = false; const selected = new Map();
+let selecting = false; const selected = new Map(); const selBtn = $('#selToggle');
 function setSelecting(on) {
   selecting = on; if (!on) selected.clear();
   $('#drawer').classList.toggle('selecting', on); $('#selToggle').classList.toggle('on', on);
@@ -1580,6 +1583,7 @@ async function showLessons() {
   addRow(list, ICON.file, 'Open a single PDF…', openSinglePicker);
   const rec = (await idb.get('recent')) || [];
   if (rec.length) {
+    selBtn.style.display = ''; $('#crumbs').appendChild(selBtn);   // recent lessons can be ticked too
     list.insertAdjacentHTML('beforeend', '<h3 class="sub">Recent</h3>');
     rec.forEach(r => addRow(list, ICON.clock, r.name.replace(/\.pdf$/i, ''), () => openFromHandle(r.handle, r.path), false, r.path,
       { key: (r.path ? r.path + '/' : '') + r.name, handle: r.handle, path: r.path, name: r.name }));
