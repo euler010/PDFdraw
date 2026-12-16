@@ -1544,12 +1544,25 @@ $('#undoBtn').onclick = undo; $('#redoBtn').onclick = redo;
 $('#addPageBtn').onclick = openAddPage; $('#moreBtn').onclick = () => openMore();
 // Up/Down jump to the top of a page (the scrollbar still scrolls freely): Down goes to the next page top below
 // the top of the screen, Up to the nearest page top above it.
+let jump = null;   // { to, raf } while a quick page jump is animating
+function animateScrollTo(to) {
+  to = Math.max(0, Math.min(viewer.scrollHeight - viewer.clientHeight, to));
+  if (jump) cancelAnimationFrame(jump.raf);
+  const from = viewer.scrollTop, t0 = performance.now(), dur = 180;
+  jump = { to };
+  const step = now => {
+    const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);   // ease-out
+    viewer.scrollTop = from + (to - from) * e;
+    if (k < 1) jump.raf = requestAnimationFrame(step); else jump = null;
+  };
+  jump.raf = requestAnimationFrame(step);
+}
 function pageJump(dir) {
   if (!S.pages.length) return;
-  const y = viewer.scrollTop, tops = S.pages.map(p => p.el.offsetTop - 12);
+  const y = jump ? jump.to : viewer.scrollTop, tops = S.pages.map(p => p.el.offsetTop - 12);   // quick taps stack up
   let i = dir > 0 ? tops.findIndex(t => t > y + 4) : (() => { let k = -1; tops.forEach((t, n) => { if (t < y - 4) k = n; }); return k; })();
   if (i < 0) i = dir > 0 ? S.pages.length - 1 : 0;
-  scrollToPage(i);
+  animateScrollTo(tops[i]);
 }
 $('#prevBtn').onclick = () => pageJump(-1); $('#nextBtn').onclick = () => pageJump(1);
 viewer.addEventListener('wheel', e => { if (e.ctrlKey && S.pdf) { e.preventDefault(); setZoom(S.zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1)); } }, { passive: false });
