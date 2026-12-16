@@ -765,7 +765,7 @@ function placeDock() {
   window.addEventListener('resize', placeDock);
 })();
 
- let gesture = null; let active = null;
+const touches = new Map(); let gesture = null; let active = null;
 const live = $('#live'); let liveRaf = 0;
 function toUser(p, cx, cy) {
   const r = p.el.getBoundingClientRect();
