@@ -1,6 +1,6 @@
 {
-  "name": "PDF Editor",
-  "short_name": "PDF Editor",
+  "name": "PDFdraw",
+  "short_name": "PDFdraw",
   "description": "Write on lesson PDFs and save the ink back into the same file.",
   "start_url": "./",
   "scope": "./",

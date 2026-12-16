@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-<title>PDF Editor</title>
+<title>PDFdraw</title>
 <meta name="theme-color" content="#1f2a37">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -251,7 +251,7 @@
     <div id="banner"></div>
     <div id="start">
       <div class="card">
-        <h1>PDF Editor</h1>
+        <h1>PDFdraw</h1>
         <div id="startButtons"></div>
         <div id="recentWrap"></div>
         <div id="supportNote"></div>
@@ -379,7 +379,7 @@ let EMBEDDED = false; try { EMBEDDED = window.self !== window.top; } catch (e) {
 function pickerFailed(err) {
   if (err && err.name === 'AbortError') return;   // the user pressed Cancel
   if (EMBEDDED || (err && err.name === 'SecurityError')) {
-    dialog('Open PDF Editor in its own tab', 'Your browser does not let an app inside another web page (like a Google Site) open folders or save files. Open the app in its own tab to use your notes folder.',
+    dialog('Open PDFdraw in its own tab', 'Your browser does not let an app inside another web page (like a Google Site) open folders or save files. Open the app in its own tab to use your notes folder.',
       [['Cancel', false], ['Open in a new tab', true, 'primary']]).then(ok => { if (ok) window.open(location.href, '_blank', 'noopener'); });
     return;
   }
@@ -630,7 +630,7 @@ async function buildPdf(flatten, D = S) {
         const annot = doc.context.obj({
           Type: 'Annot', Subtype: 'Ink', Rect: bbox, InkList: s.paths.map(path => path.map(r2)),
           C: rgb, CA: s.opacity, BS: { Type: 'Border', W: s.width, S: 'S' }, F: 4,
-          NM: L.PDFString.of('pdfed-' + s.id), T: L.PDFString.of('PDF Editor'),
+          NM: L.PDFString.of('pdfed-' + s.id), T: L.PDFString.of('PDFdraw'),
           AP: { N: ref }, PDFedData: L.PDFHexString.fromText(JSON.stringify(s))
         });
         pg.node.addAnnot(doc.context.register(annot));
@@ -684,7 +684,7 @@ async function openDocument(rawBytes, meta) {
     await loadPdf(strokes.map((st, i) => newPageRecord(st, inserted[i])));
     viewer.scrollTop = 0; viewer.scrollLeft = 0; S.current = 0;
     $('#start').style.display = 'none';
-    document.title = S.name.replace(/\.pdf$/i, '') + ' – PDF Editor';
+    document.title = S.name.replace(/\.pdf$/i, '') + ' – PDFdraw';
     renderTabs(); updateUI(); closeDrawer();
     if (!(await checkDraft()) && !hadInk) offerBackup();
     if (converted) toast(`Ink from another program (${converted} stroke${converted > 1 ? 's' : ''}) can now be erased here. It's kept in the PDF when you save.`);
@@ -716,7 +716,7 @@ function activate(D) {
     D.current = st ? st.page : 0;
   }
   $('#start').style.display = docs.length ? 'none' : '';
-  document.title = D.name ? D.name.replace(/\.pdf$/i, '') + ' – PDF Editor' : 'PDF Editor';
+  document.title = D.name ? D.name.replace(/\.pdf$/i, '') + ' – PDFdraw' : 'PDFdraw';
   renderBanner(); renderTabs(); updateUI();
 }
 // Remove a lesson from the app (no questions asked; closeDoc asks first).
@@ -730,7 +730,7 @@ function discardDoc(D, next) {
   if (S === D) {
     const n = (next && docs.includes(next)) ? next : (docs[Math.min(i, docs.length - 1)] || null);
     if (n) { S = newDoc(); activate(n); }
-    else { S = newDoc(); $('#start').style.display = ''; document.title = 'PDF Editor'; renderBanner(); buildStart(); }
+    else { S = newDoc(); $('#start').style.display = ''; document.title = 'PDFdraw'; renderBanner(); buildStart(); }
   }
   renderTabs(); updateUI();
 }
@@ -995,7 +995,7 @@ let tool = prefs.tool;
 const DRAW_TOOLS = ['pen', 'hl', 'line', 'arrow'], POINT_TOOLS = ['hand', 'laser'];
 let lastDraw = DRAW_TOOLS.includes(tool) ? tool : 'pen', lastPoint = POINT_TOOLS.includes(tool) ? tool : 'hand';
 const isInkTool = t => DRAW_TOOLS.includes(t) || t === 'shape';
-const SHAPES = ['circle', 'ellipse', 'square', 'rect', 'triangle', 'right', 'axes'];
+const SHAPES = ['circle', 'ellipse', 'square', 'rect', 'triangle', 'right'];
 const SHAPE_NAME = { circle: 'Circle', ellipse: 'Ellipse', square: 'Square', rect: 'Rectangle', triangle: 'Triangle', right: 'Right triangle', axes: 'x–y axes' };
 const SHAPE_ICON = {
   circle: '<circle cx="12" cy="12" r="8"/>', ellipse: '<ellipse cx="12" cy="12" rx="9.5" ry="6"/>',
@@ -1062,7 +1062,7 @@ function openDrawPop() {
 }
 function openShapePop() {
   const pop = $('#shapePop'); pop.innerHTML = '<div class="label">Shapes · drag to draw</div>';
-  const grid = document.createElement('div'); grid.className = 'tools-grid';
+  const grid = document.createElement('div'); grid.className = 'tools-grid'; grid.style.gridTemplateColumns = 'repeat(3,64px)';   // 2 rows of 3
   SHAPES.forEach(k => { const b = document.createElement('button'); b.className = 'fly-tool' + (tool === 'shape' && shapeKind === k ? ' on' : '');
     b.innerHTML = svgIcon(SHAPE_ICON[k]) + SHAPE_NAME[k];
     b.onclick = () => { shapeKind = k; prefs.shape = k; prefs.save(); setTool('shape'); closePops(); }; grid.appendChild(b); });
@@ -1711,7 +1711,7 @@ async function buildStart() {
   if (EMBEDDED) {
     const a = document.createElement('a'); a.className = 'big primary'; a.href = location.href; a.target = '_blank'; a.rel = 'noopener';
     a.style.textDecoration = 'none';
-    a.innerHTML = `<svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg><div>Open PDF Editor in its own tab<small>Needed to open your notes folder and save — browsers block this inside another web page</small></div>`;
+    a.innerHTML = `<svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg><div>Open PDFdraw in its own tab<small>Needed to open your notes folder and save — browsers block this inside another web page</small></div>`;
     sb.appendChild(a);
     $('#recentWrap').innerHTML = '';
     $('#supportNote').innerHTML = '<div class="note">This page is showing the app inside another website. To use it with your notes, open it in its own tab, or add <b>' + esc(location.origin + location.pathname) + '</b> to your bookmarks or desktop.</div>';
