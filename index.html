@@ -18,31 +18,42 @@
   html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:#111;
     -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
   #app{display:flex;flex-direction:column;height:100%}
-  body.bar-bottom #app{flex-direction:column-reverse}
 
-  /* ---------- toolbar ---------- */
-  #toolbar{flex:0 0 auto;background:var(--bar);color:var(--barText);display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;padding:6px 8px;box-shadow:0 2px 8px rgba(0,0,0,.35);z-index:20}
-  body.bar-bottom #toolbar{box-shadow:0 -2px 8px rgba(0,0,0,.35)}
-  .group{display:flex;align-items:center;gap:4px;padding:0 4px;flex:0 0 auto}
-  .sep{width:1px;align-self:stretch;background:#3a4657;margin:4px 2px;flex:0 0 auto}
-  .tb{min-width:var(--btn);height:var(--btn);border:0;border-radius:12px;background:transparent;color:var(--barText);
-    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;padding:0 6px;font:inherit;flex:0 0 auto;position:relative}
-  .tb svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-  .tb span{font-size:11px;color:var(--muted);line-height:1}
-  .tb:hover{background:var(--bar2)}
-  .tb.active{background:var(--accentSoft);box-shadow:inset 0 0 0 2px var(--accent)}
-  .tb.active span{color:var(--barText)}
-  .tb:disabled{opacity:.35;cursor:default;background:transparent}
-  #saveBtn.dirty::after{content:"";position:absolute;top:8px;right:10px;width:10px;height:10px;border-radius:50%;background:#f5a524}
+  /* ---------- floating dock ---------- */
+  #dock{position:fixed;z-index:30;background:rgba(31,42,55,.94);color:var(--barText);border-radius:16px;padding:4px 5px 6px;
+    box-shadow:0 6px 24px rgba(0,0,0,.4);display:flex;flex-direction:column;align-items:center;gap:2px;width:60px;touch-action:none;
+    backdrop-filter:blur(6px)}
+  #grip{width:100%;height:22px;display:flex;align-items:center;justify-content:center;gap:4px;cursor:grab;border-radius:10px;touch-action:none}
+  #grip i{width:5px;height:5px;border-radius:50%;background:#7d8ea3;display:block}
+  #grip:hover{background:var(--bar2)} #grip.dragging{cursor:grabbing}
+  #dockBody{display:flex;flex-direction:column;align-items:center;gap:2px}
+  .db{width:50px;height:46px;border:0;border-radius:11px;background:transparent;color:var(--barText);display:flex;align-items:center;justify-content:center;
+    cursor:pointer;padding:0;position:relative;flex:0 0 auto;font:inherit}
+  .db svg{width:25px;height:25px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .db:hover{background:var(--bar2)}
+  .db.active{background:var(--accentSoft);box-shadow:inset 0 0 0 2px var(--accent)}
+  .db:disabled{opacity:.3;cursor:default;background:transparent}
+  .db .more{position:absolute;right:4px;bottom:4px;width:0;height:0;border-left:6px solid transparent;border-bottom:6px solid #9fb0c3}
+  .db .dot{display:block;border-radius:50%;box-shadow:0 0 0 2px rgba(255,255,255,.85),0 0 0 3px rgba(0,0,0,.35)}
+  #saveBtn.dirty::after{content:"";position:absolute;top:6px;right:7px;width:9px;height:9px;border-radius:50%;background:#f5a524}
   #saveBtn.saving svg{animation:pulse 1s infinite}
   @keyframes pulse{50%{opacity:.3}}
-  .swatch{width:40px;height:40px;border-radius:50%;border:3px solid transparent;cursor:pointer;flex:0 0 auto;padding:0;box-shadow:0 0 0 1px rgba(255,255,255,.25) inset}
-  .swatch.active{border-color:#fff;box-shadow:0 0 0 2px var(--accent)}
-  .wbtn{width:46px;height:46px;border-radius:10px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:0 0 auto}
-  .wbtn i{display:block;border-radius:50%;background:var(--barText)}
-  .wbtn.active{background:var(--accentSoft);box-shadow:inset 0 0 0 2px var(--accent)}
-  #pageLabel{min-width:72px;text-align:center;color:var(--barText);font-size:17px;font-variant-numeric:tabular-nums}
-  .spacer{flex:1 1 auto;min-width:4px}
+  .dsep{width:34px;height:1px;background:#3a4657;margin:3px 0;flex:0 0 auto}
+  #pageLabel{font-size:13px;color:var(--barText);font-variant-numeric:tabular-nums;line-height:1;padding:2px 0;text-align:center;white-space:nowrap}
+  #dock.collapsed .db:not(.keep), #dock.collapsed .dsep, #dock.collapsed #pageLabel{display:none}
+  /* flyout contents */
+  .tools-row{display:flex;gap:4px}
+  .fly-tool{width:64px;height:62px;border:0;border-radius:12px;background:#f2f5f9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+    cursor:pointer;font:inherit;font-size:12px;color:#334}
+  .fly-tool svg{width:26px;height:26px;stroke:#223;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .fly-tool.on{background:var(--accent);color:#fff} .fly-tool.on svg{stroke:#fff}
+  .swgrid{display:grid;grid-template-columns:repeat(4,46px);gap:8px;padding:4px 8px 6px}
+  .sw{width:46px;height:46px;border-radius:50%;border:0;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(0,0,0,.2)}
+  .sw.on{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--accent)}
+  .wrow{display:flex;gap:6px;padding:4px 8px 8px}
+  .wb{width:50px;height:46px;border-radius:10px;border:1px solid #d6dde6;background:#f7f9fb;display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .wb i{display:block;border-radius:50%;background:#223}
+  .wb.on{border-color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}
 
   /* ---------- viewer ---------- */
   #viewer{flex:1 1 auto;overflow:auto;position:relative;background:var(--bg);touch-action:pan-x pan-y}
@@ -50,7 +61,8 @@
   #pages{display:flex;flex-direction:column;align-items:center;gap:16px;padding:16px;min-width:min-content}
   .page{position:relative;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.35);flex:0 0 auto}
   .page canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
-  .page canvas.ink, #live{mix-blend-mode:multiply;pointer-events:none}
+  .page canvas.ink, .page canvas.hlink, #live{pointer-events:none}
+  .page canvas.hlink{mix-blend-mode:multiply}
   .page .links{position:absolute;inset:0;pointer-events:none}
   .page .links a{position:absolute;display:block;pointer-events:none}
   #viewer.hand .page .links a{pointer-events:auto;cursor:pointer}
@@ -94,7 +106,7 @@
   #scrim.show{display:block}
 
   /* ---------- popovers / dialogs / toasts ---------- */
-  .pop{position:fixed;z-index:50;background:#fff;border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.35);padding:8px;min-width:280px;max-width:min(440px,94vw);display:none;max-height:80vh;overflow:auto}
+  .pop{position:fixed;z-index:50;background:#fff;border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.35);padding:8px;min-width:280px;max-width:min(440px,94vw);display:none;max-height:calc(100vh - 16px);overflow:auto}
   .pop.show{display:block}
   .pop .item{display:flex;align-items:center;gap:10px;width:100%;padding:13px 14px;border:0;background:transparent;border-radius:10px;font:inherit;font-size:17px;cursor:pointer;text-align:left;color:#111}
   .pop .item:hover{background:#f0f5fb}
@@ -117,7 +129,6 @@
     font-size:16px;z-index:70;opacity:0;transition:all .2s;pointer-events:none;max-width:90vw;text-align:center}
   #toast.show{opacity:1;transform:translateX(-50%)}
   #toast.error{background:var(--danger)}
-  body.bar-bottom #toast{bottom:auto;top:28px}
   #banner{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:#fff;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.35);
     padding:12px 14px;z-index:10;display:none;align-items:center;gap:12px;font-size:16px;max-width:92%}
   #banner.show{display:flex}
@@ -132,49 +143,6 @@
 </head>
 <body>
 <div id="app">
-  <div id="toolbar">
-    <div class="group">
-      <button class="tb" id="openBtn" title="Lessons (open a PDF)"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Lessons</span></button>
-      <button class="tb" id="saveBtn" title="Save (Ctrl+S)" disabled><svg viewBox="0 0 24 24"><path d="M5 3h11l4 4v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 1-2z"/><path d="M8 3v5h7V3"/><rect x="7" y="13" width="10" height="6" rx="1"/></svg><span>Save</span></button>
-    </div>
-    <div class="sep"></div>
-    <div class="group" id="tools">
-      <button class="tb" data-tool="hand" title="Scroll &amp; click links (V)"><svg viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12"/><path d="M11 11.5v-7a1.5 1.5 0 0 1 3 0V12"/><path d="M14 6.5a1.5 1.5 0 0 1 3 0V13"/><path d="M17 8.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1.5a6 6 0 0 1-4.6-2.2L4.6 15.2a1.6 1.6 0 0 1 2.4-2.1L8 14"/></svg><span>Scroll</span></button>
-      <button class="tb" data-tool="pen" title="Pen (P)"><svg viewBox="0 0 24 24"><path d="M4 20l1.2-4.6L16.5 4.1a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.6 18.8z"/><path d="M14.5 6l3.5 3.5"/></svg><span>Pen</span></button>
-      <button class="tb" data-tool="hl" title="Highlighter (H)"><svg viewBox="0 0 24 24"><path d="M9 15l-3 3h-3v-1l3-3"/><path d="M6 14l8.5-8.5a2 2 0 0 1 2.8 0l1.2 1.2a2 2 0 0 1 0 2.8L10 18z"/><path d="M13 21h8"/></svg><span>Highlight</span></button>
-      <button class="tb" data-tool="eraser" title="Eraser — removes whole strokes (E)"><svg viewBox="0 0 24 24"><path d="M8 20h12"/><path d="M4.6 15.4l9.9-9.9a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8L11 19H8.2z"/><path d="M9 11l5 5"/></svg><span>Eraser</span></button>
-      <button class="tb" data-tool="line" title="Straight line (L)"><svg viewBox="0 0 24 24"><path d="M5 19L19 5"/><circle cx="5" cy="19" r="1.5"/><circle cx="19" cy="5" r="1.5"/></svg><span>Line</span></button>
-      <button class="tb" data-tool="arrow" title="Arrow / vector (A)"><svg viewBox="0 0 24 24"><path d="M5 19L19 5"/><path d="M10 5h9v9"/></svg><span>Arrow</span></button>
-      <button class="tb" data-tool="laser" title="Laser pointer (K)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="currentColor"/><circle cx="12" cy="12" r="7" opacity=".5"/></svg><span>Laser</span></button>
-    </div>
-    <div class="sep"></div>
-    <div class="group" id="palette"></div>
-    <div class="group" id="widths"></div>
-    <div class="sep"></div>
-    <div class="group">
-      <button class="tb" id="undoBtn" title="Undo (Ctrl+Z)" disabled><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span>Undo</span></button>
-      <button class="tb" id="redoBtn" title="Redo (Ctrl+Y)" disabled><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg><span>Redo</span></button>
-      <button class="tb" id="addPageBtn" title="Insert a blank or graph-paper page" disabled><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v6M9 14h6"/></svg><span>Add page</span></button>
-    </div>
-    <div class="spacer"></div>
-    <div class="group">
-      <button class="tb" id="zoomOut" title="Zoom out"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5M8 11h6"/></svg><span>Smaller</span></button>
-      <button class="tb" id="zoomFit" title="Fit page width"><svg viewBox="0 0 24 24"><path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"/></svg><span id="zoomLabel">Fit</span></button>
-      <button class="tb" id="zoomIn" title="Zoom in"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5M8 11h6M11 8v6"/></svg><span>Bigger</span></button>
-    </div>
-    <div class="sep"></div>
-    <div class="group">
-      <button class="tb" id="prevBtn" title="Previous page (Page Up)"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg><span>Up</span></button>
-      <div id="pageLabel">–</div>
-      <button class="tb" id="nextBtn" title="Next page (Page Down)"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg><span>Down</span></button>
-    </div>
-    <div class="sep"></div>
-    <div class="group">
-      <button class="tb" id="fsBtn" title="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>Full</span></button>
-      <button class="tb" id="moreBtn" title="More options"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/></svg><span>More</span></button>
-    </div>
-  </div>
-
   <div id="viewer" class="tool-pen drawing">
     <div id="pages"></div>
     <canvas id="laser"></canvas>
@@ -191,6 +159,26 @@
   </div>
 </div>
 
+<div id="dock">
+  <div id="grip" title="Drag to move · tap to shrink or expand"><i></i><i></i><i></i></div>
+  <div id="dockBody">
+    <button class="db opens keep" id="drawBtn" title="Drawing tools"><span class="ic"></span><b class="more"></b></button>
+    <button class="db opens keep" id="colorBtn" title="Color and thickness"><span class="dot"></span></button>
+    <button class="db" id="eraserBtn" title="Eraser (E)"><svg viewBox="0 0 24 24"><path d="M8 20h12"/><path d="M4.6 15.4l9.9-9.9a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8L11 19H8.2z"/><path d="M9 11l5 5"/></svg></button>
+    <button class="db opens" id="pointBtn" title="Scroll / laser pointer"><span class="ic"></span><b class="more"></b></button>
+    <div class="dsep"></div>
+    <button class="db keep" id="undoBtn" title="Undo (Ctrl+Z)" disabled><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+    <button class="db" id="redoBtn" title="Redo (Ctrl+Y)" disabled><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
+    <button class="db opens" id="addPageBtn" title="Add a blank or graph-paper page" disabled><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v6M9 14h6"/></svg></button>
+    <div class="dsep"></div>
+    <button class="db" id="prevBtn" title="Previous page (Page Up)"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+    <div id="pageLabel">–</div>
+    <button class="db" id="nextBtn" title="Next page (Page Down)"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+    <div class="dsep"></div>
+    <button class="db" id="saveBtn" title="Save (Ctrl+S)" disabled><svg viewBox="0 0 24 24"><path d="M5 3h11l4 4v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 1-2z"/><path d="M8 3v5h7V3"/><rect x="7" y="13" width="10" height="6" rx="1"/></svg></button>
+    <button class="db opens" id="moreBtn" title="Lessons, zoom and settings"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/></svg></button>
+  </div>
+</div>
 <div id="scrim"></div>
 <aside id="drawer">
   <header><h2>Lessons</h2><button class="closeX" id="drawerClose" title="Close">×</button></header>
@@ -199,6 +187,9 @@
 </aside>
 
 <div class="pop" id="addPagePop"></div>
+<div class="pop" id="drawPop"></div>
+<div class="pop" id="colorPop"></div>
+<div class="pop" id="pointPop"></div>
 <div class="pop" id="morePop"></div>
 <div id="dialog"><div class="box"><h2></h2><p></p><div class="btns"></div></div></div>
 <div id="toast"></div>
@@ -217,21 +208,22 @@ const viewer = $('#viewer'), pagesEl = $('#pages');
 
 /* ======================= settings ======================= */
 const prefs = (() => {
-  const defaults = { ver: 2, autosave: 1, fingers: 'draw', bar: 'top', tool: 'pen',
+  const defaults = { ver: 2, autosave: 1, fingers: 'draw', tool: 'pen', dock: { side: 'right', x: 14, y: null, collapsed: false },
     pen: { color: '#111111', width: 2 }, hl: { color: '#ffe600', width: 16 } };
   let v = {};
   try { v = JSON.parse(localStorage.getItem('pdfeditor.prefs') || '{}'); } catch (e) {}
   const p = Object.assign({}, defaults, v);
   if (!v.ver) { p.autosave = 1; p.ver = 2; }   // version 2: autosave every minute by default
+  p.dock = Object.assign({}, defaults.dock, v.dock);
   p.pen = Object.assign({}, defaults.pen, v.pen); p.hl = Object.assign({}, defaults.hl, v.hl);
   p.save = () => { try { localStorage.setItem('pdfeditor.prefs', JSON.stringify(p)); } catch (e) {} };
   return p;
 })();
 
-const PALETTES = {
-  pen: ['#111111', '#1a5fd0', '#d42020', '#138a36', '#7b2cbf', '#e66a00'],
-  hl:  ['#ffe600', '#7cf07c', '#ff8ad8', '#7cd3ff', '#ffb347']
-};
+const COLORS = ['#111111', '#ffffff', '#1a5fd0', '#d42020', '#138a36', '#7b2cbf', '#e66a00',
+  '#ff5fa2', '#ffe600', '#7cf07c', '#7cd3ff'];   // black, white, blue, red, green, purple, orange, pink, yellow, light green, light blue
+const COLOR_NAMES = { '#111111': 'Black', '#ffffff': 'White', '#1a5fd0': 'Blue', '#d42020': 'Red', '#138a36': 'Green', '#7b2cbf': 'Purple',
+  '#e66a00': 'Orange', '#ff5fa2': 'Pink', '#ffe600': 'Yellow', '#7cf07c': 'Light green', '#7cd3ff': 'Light blue' };
 const WIDTHS = { pen: [1, 2, 3.5, 6], hl: [9, 16, 26] };   // PDF points (1/72 inch)
 
 /* ======================= tiny IndexedDB store ======================= */
@@ -450,9 +442,10 @@ async function loadPdf(records) {
     Object.assign(p, { pdfPage: await S.pdf.getPage(i + 1), pdfCanvas: null, ink: null, links: null, renderedGen: -1, rendering: -1, renderTask: null, visible: false });
     const vp = p.pdfPage.getViewport({ scale: 1 }); p.baseW = vp.width; p.baseH = vp.height;
     p.el = document.createElement('div'); p.el.className = 'page'; p.el.dataset.index = i;
+    p.hlInk = document.createElement('canvas'); p.hlInk.className = 'hlink';
     p.ink = document.createElement('canvas'); p.ink.className = 'ink';
     p.links = document.createElement('div'); p.links.className = 'links';
-    p.el.append(p.ink, p.links);
+    p.el.append(p.hlInk, p.ink, p.links);
     if (p.inserted) { const b = document.createElement('div'); b.className = 'badge'; b.textContent = 'Added page'; p.el.appendChild(b); }
     pagesEl.appendChild(p.el);
   }
@@ -494,7 +487,6 @@ function layout() {
     p.el.style.width = p.viewport.width + 'px'; p.el.style.height = p.viewport.height + 'px';
   }
   for (const p of S.pages) if (p.visible) renderPage(p);
-  $('#zoomLabel').textContent = S.zoom === 1 ? 'Fit' : Math.round(S.zoom * 100) + '%';
 }
 function pixelRatioFor(vp) {
   let pr = window.devicePixelRatio || 1; const max = 14e6;
@@ -511,7 +503,7 @@ function onIntersect(entries) {
 function releasePage(p) {
   if (p.renderTask) { try { p.renderTask.cancel(); } catch (e) {} p.renderTask = null; }
   if (p.pdfCanvas) { p.pdfCanvas.width = p.pdfCanvas.height = 0; p.pdfCanvas.remove(); p.pdfCanvas = null; }
-  if (p.ink) { p.ink.width = p.ink.height = 0; }
+  if (p.ink) { p.ink.width = p.ink.height = 0; p.hlInk.width = p.hlInk.height = 0; }
   p.renderedGen = -1; p.rendering = -1;
 }
 async function renderPage(p) {
@@ -531,7 +523,7 @@ async function renderPage(p) {
   p.renderTask = null;
   if (p.pdfCanvas) { p.pdfCanvas.width = p.pdfCanvas.height = 0; p.pdfCanvas.remove(); }
   p.pdfCanvas = c; p.el.insertBefore(c, p.el.firstChild);
-  p.pr = pr; p.ink.width = W; p.ink.height = H;
+  p.pr = pr; p.ink.width = W; p.ink.height = H; p.hlInk.width = W; p.hlInk.height = H;
   p.renderedGen = gen; p.rendering = -1;
   drawInk(p); buildLinks(p);
 }
@@ -541,10 +533,9 @@ function inkTransform(ctx, p) {
 }
 function drawInk(p) {
   if (p.renderedGen !== S.layoutGen || !p.ink.width) return;
-  const ctx = p.ink.getContext('2d');
-  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, p.ink.width, p.ink.height);
-  inkTransform(ctx, p);
-  for (const s of orderForDrawing(p.strokes)) drawStroke(ctx, s);
+  const hl = p.hlInk.getContext('2d'), ctx = p.ink.getContext('2d');
+  for (const c of [hl, ctx]) { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, p.ink.width, p.ink.height); inkTransform(c, p); }
+  for (const s of p.strokes) drawStroke(s.tool === 'hl' ? hl : ctx, s);
 }
 async function buildLinks(p) {
   p.links.innerHTML = '';
@@ -653,34 +644,120 @@ function redo() { const e = S.future.pop(); if (!e) return; applyEntry(e, false)
 
 /* ======================= tools & input ======================= */
 let tool = prefs.tool;
-const isInkTool = t => t === 'pen' || t === 'hl' || t === 'line' || t === 'arrow';
+const DRAW_TOOLS = ['pen', 'hl', 'line', 'arrow'], POINT_TOOLS = ['hand', 'laser'];
+let lastDraw = DRAW_TOOLS.includes(tool) ? tool : 'pen', lastPoint = POINT_TOOLS.includes(tool) ? tool : 'hand';
+const isInkTool = t => DRAW_TOOLS.includes(t);
+const TOOL_ICON = {
+  pen: '<path d="M4 20l1.2-4.6L16.5 4.1a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.6 18.8z"/><path d="M14.5 6l3.5 3.5"/>',
+  hl: '<path d="M9 15l-3 3h-3v-1l3-3"/><path d="M6 14l8.5-8.5a2 2 0 0 1 2.8 0l1.2 1.2a2 2 0 0 1 0 2.8L10 18z"/><path d="M13 21h8"/>',
+  line: '<path d="M5 19L19 5"/><circle cx="5" cy="19" r="1.5"/><circle cx="19" cy="5" r="1.5"/>',
+  arrow: '<path d="M5 19L19 5"/><path d="M10 5h9v9"/>',
+  hand: '<path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12"/><path d="M11 11.5v-7a1.5 1.5 0 0 1 3 0V12"/><path d="M14 6.5a1.5 1.5 0 0 1 3 0V13"/><path d="M17 8.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1.5a6 6 0 0 1-4.6-2.2L4.6 15.2a1.6 1.6 0 0 1 2.4-2.1L8 14"/>',
+  laser: '<circle cx="12" cy="12" r="3" fill="currentColor"/><circle cx="12" cy="12" r="7" opacity=".5"/>'
+};
+const TOOL_NAME = { pen: 'Pen', hl: 'Highlighter', line: 'Line', arrow: 'Arrow', hand: 'Scroll', laser: 'Laser' };
+const svgIcon = d => `<svg viewBox="0 0 24 24">${d}</svg>`;
 function setTool(t) {
   tool = t; prefs.tool = t; prefs.save();
-  document.querySelectorAll('#tools .tb').forEach(b => b.classList.toggle('active', b.dataset.tool === t));
+  if (DRAW_TOOLS.includes(t)) lastDraw = t; if (POINT_TOOLS.includes(t)) lastPoint = t;
   viewer.className = 'tool-' + t + (t === 'hand' ? ' hand' : ' drawing');
-  buildPalette();
   if (t !== 'laser') stopLaser();
+  refreshDock();
 }
-function optsKey() { return tool === 'hl' ? 'hl' : 'pen'; }
-function buildPalette() {
-  const pal = $('#palette'), wd = $('#widths'); pal.innerHTML = ''; wd.innerHTML = '';
-  const show = isInkTool(tool); pal.style.display = wd.style.display = show ? '' : 'none';
-  pal.previousElementSibling.style.display = show ? '' : 'none';
-  if (!show) return;
-  const k = optsKey(), o = prefs[k];
-  for (const c of PALETTES[k]) {
-    const b = document.createElement('button'); b.className = 'swatch' + (o.color === c ? ' active' : ''); b.style.background = c; b.title = c;
-    b.onclick = () => { o.color = c; prefs.save(); buildPalette(); }; pal.appendChild(b);
-  }
-  for (const w of WIDTHS[k]) {
-    const b = document.createElement('button'); b.className = 'wbtn' + (o.width === w ? ' active' : '');
+// The color shown and chosen always belongs to the current drawing tool (pen-type tools share one; the highlighter has its own).
+function optsKey() { return (isInkTool(tool) ? tool : lastDraw) === 'hl' ? 'hl' : 'pen'; }
+function refreshDock() {
+  const db = $('#drawBtn'), pb = $('#pointBtn');
+  db.querySelector('.ic').innerHTML = svgIcon(TOOL_ICON[lastDraw]); db.title = TOOL_NAME[lastDraw] + ' — tap again for more drawing tools';
+  db.classList.toggle('active', isInkTool(tool));
+  pb.querySelector('.ic').innerHTML = svgIcon(TOOL_ICON[lastPoint]); pb.title = TOOL_NAME[lastPoint] + ' — tap again for scroll / laser';
+  pb.classList.toggle('active', POINT_TOOLS.includes(tool));
+  $('#eraserBtn').classList.toggle('active', tool === 'eraser');
+  const k = optsKey(), o = prefs[k], dot = $('#colorBtn .dot');
+  const d = k === 'hl' ? 14 + o.width * 0.35 : 10 + o.width * 2.2;
+  Object.assign(dot.style, { width: d + 'px', height: d + 'px', background: o.color, opacity: k === 'hl' ? 0.8 : 1 });
+  $('#colorBtn').title = (COLOR_NAMES[o.color] || 'Color') + ' — tap to change color or thickness';
+}
+function openDrawPop() {
+  const pop = $('#drawPop'); pop.innerHTML = '<div class="label">Drawing tool</div>';
+  const row = document.createElement('div'); row.className = 'tools-row'; row.style.padding = '0 6px 6px';
+  DRAW_TOOLS.forEach(t => { const b = document.createElement('button'); b.className = 'fly-tool' + (tool === t ? ' on' : '');
+    b.innerHTML = svgIcon(TOOL_ICON[t]) + TOOL_NAME[t]; b.onclick = () => { setTool(t); closePops(); }; row.appendChild(b); });
+  pop.appendChild(row); openFly(pop, $('#drawBtn'));
+}
+function openPointPop() {
+  const pop = $('#pointPop'); pop.innerHTML = '<div class="label">Pointer</div>';
+  const row = document.createElement('div'); row.className = 'tools-row'; row.style.padding = '0 6px 6px';
+  POINT_TOOLS.forEach(t => { const b = document.createElement('button'); b.className = 'fly-tool' + (tool === t ? ' on' : '');
+    b.innerHTML = svgIcon(TOOL_ICON[t]) + (t === 'hand' ? 'Scroll' : 'Laser'); b.onclick = () => { setTool(t); closePops(); }; row.appendChild(b); });
+  pop.appendChild(row); openFly(pop, $('#pointBtn'));
+}
+function openColorPop() {
+  const k = optsKey(), o = prefs[k], pop = $('#colorPop');
+  pop.innerHTML = `<div class="label">${k === 'hl' ? 'Highlighter' : 'Pen, line and arrow'} color</div>`;
+  const grid = document.createElement('div'); grid.className = 'swgrid';
+  COLORS.filter(c => !(k === 'hl' && c === '#ffffff')).forEach(c => {
+    const b = document.createElement('button'); b.className = 'sw' + (o.color === c ? ' on' : ''); b.style.background = c; b.title = COLOR_NAMES[c];
+    b.onclick = () => { o.color = c; prefs.save(); if (!isInkTool(tool)) setTool(lastDraw); else refreshDock(); closePops(); };
+    grid.appendChild(b);
+  });
+  pop.appendChild(grid);
+  pop.insertAdjacentHTML('beforeend', '<div class="label">Thickness</div>');
+  const row = document.createElement('div'); row.className = 'wrow';
+  WIDTHS[k].forEach(w => {
+    const b = document.createElement('button'); b.className = 'wb' + (o.width === w ? ' on' : '');
     const d = k === 'hl' ? Math.round(6 + w * 0.7) : Math.round(4 + w * 3);
-    b.innerHTML = `<i style="width:${d}px;height:${d}px;background:${k === 'hl' ? o.color : '#e8edf3'}"></i>`;
-    b.title = 'Thickness'; b.onclick = () => { o.width = w; prefs.save(); buildPalette(); }; wd.appendChild(b);
-  }
+    b.innerHTML = `<i style="width:${d}px;height:${d}px;${k === 'hl' ? 'background:' + o.color + ';opacity:.8' : ''}"></i>`;
+    b.onclick = () => { o.width = w; prefs.save(); if (!isInkTool(tool)) setTool(lastDraw); else refreshDock(); openColorPop(); };
+    row.appendChild(b);
+  });
+  pop.appendChild(row); openFly(pop, $('#colorBtn'), true);
 }
 
-const touches = new Map(); let gesture = null; let active = null;
+/* ---------- moving the dock ---------- */
+const dock = $('#dock');
+function placeDock() {
+  const d = prefs.dock, w = dock.offsetWidth, h = dock.offsetHeight;
+  let y = d.y == null ? (window.innerHeight - h) / 2 : d.y;
+  y = Math.max(8, Math.min(window.innerHeight - h - 8, y));
+  let x = Math.max(8, Math.min(window.innerWidth - w - 8, d.x));
+  dock.style.top = y + 'px';
+  if (d.side === 'left') { dock.style.left = x + 'px'; dock.style.right = 'auto'; } else { dock.style.right = x + 'px'; dock.style.left = 'auto'; }
+  dock.classList.toggle('collapsed', !!d.collapsed);
+}
+(() => {
+  const grip = $('#grip'); let drag = null;
+  grip.addEventListener('pointerdown', e => {
+    const r = dock.getBoundingClientRect();
+    drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, ox: r.left, oy: r.top, moved: false };
+    grip.setPointerCapture(e.pointerId); e.preventDefault(); closePops();
+  });
+  grip.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+    if (!drag.moved && Math.hypot(dx, dy) < 6) return;
+    drag.moved = true; grip.classList.add('dragging');
+    const w = dock.offsetWidth, h = dock.offsetHeight;
+    const x = Math.max(4, Math.min(window.innerWidth - w - 4, drag.ox + dx)), y = Math.max(4, Math.min(window.innerHeight - h - 4, drag.oy + dy));
+    dock.style.left = x + 'px'; dock.style.right = 'auto'; dock.style.top = y + 'px';
+  });
+  const end = e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    grip.classList.remove('dragging');
+    if (drag.moved) {
+      const r = dock.getBoundingClientRect(), right = r.left + r.width / 2 > window.innerWidth / 2;
+      prefs.dock.side = right ? 'right' : 'left'; prefs.dock.x = right ? window.innerWidth - r.right : r.left; prefs.dock.y = r.top;
+    } else {
+      const r0 = dock.getBoundingClientRect(); prefs.dock.collapsed = !prefs.dock.collapsed;
+      if (prefs.dock.y == null) prefs.dock.y = r0.top;   // keep the grip where it is
+    }
+    prefs.save(); placeDock(); drag = null;
+  };
+  grip.addEventListener('pointerup', end); grip.addEventListener('pointercancel', end);
+  window.addEventListener('resize', placeDock);
+})();
+
+ let gesture = null; let active = null;
 const live = $('#live'); let liveRaf = 0;
 function toUser(p, cx, cy) {
   const r = p.el.getBoundingClientRect();
@@ -715,6 +792,7 @@ function snapEnd(x1, y1, x2, y2) {
 
 viewer.addEventListener('pointerdown', e => {
   if (!S.pdf || e.target.closest('#banner')) return;
+  closePops();
   if (e.pointerType === 'mouse' && e.button !== 0) return;
   if (e.pointerType === 'touch') {
     touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -731,6 +809,7 @@ viewer.addEventListener('pointerdown', e => {
   const o = prefs[optsKey()];
   const stroke = { id: uid(), tool, color: o.color, width: o.width, opacity: tool === 'hl' ? 0.45 : 1,
     straight: tool === 'line' || tool === 'arrow', paths: [[x, y]] };
+  live.style.mixBlendMode = tool === 'hl' ? 'multiply' : 'normal';
   active = { id: e.pointerId, p, stroke, start: [x, y], lastCss: [e.clientX, e.clientY] };
   if (stroke.straight) stroke.paths = [[x, y, x, y]];
   queueLive();
@@ -1144,15 +1223,19 @@ window.addEventListener('drop', async e => {
 if ('launchQueue' in window) window.launchQueue.setConsumer(params => { if (params.files && params.files[0]) openFromHandle(params.files[0], ''); });
 
 /* ======================= menus ======================= */
-function placePop(pop, btn) {
-  pop.classList.add('show');
-  const r = btn.getBoundingClientRect(), pr = pop.getBoundingClientRect();
-  let left = Math.min(window.innerWidth - pr.width - 8, Math.max(8, r.left + r.width / 2 - pr.width / 2));
-  let top = document.body.classList.contains('bar-bottom') ? r.top - pr.height - 8 : r.bottom + 8;
-  pop.style.left = left + 'px'; pop.style.top = Math.max(8, top) + 'px';
+// Flyouts open beside the dock, on whichever side has room.
+function openFly(pop, btn, keepIfOpen) {
+  if (pop.classList.contains('show') && pop._btn === btn && !keepIfOpen) { closePops(); return; }
+  closePops(); pop._btn = btn; pop.classList.add('show');
+  const r = btn.getBoundingClientRect(), d = dock.getBoundingClientRect(), pr = pop.getBoundingClientRect();
+  let left = d.left + d.width / 2 > window.innerWidth / 2 ? d.left - pr.width - 10 : d.right + 10;
+  left = Math.max(8, Math.min(window.innerWidth - pr.width - 8, left));
+  const top = Math.max(8, Math.min(window.innerHeight - pr.height - 8, r.top + r.height / 2 - pr.height / 2));
+  pop.style.left = left + 'px'; pop.style.top = top + 'px';
+  btn.classList.add('open');
 }
 function closePops() { document.querySelectorAll('.pop').forEach(p => p.classList.remove('show')); }
-document.addEventListener('pointerdown', e => { if (!e.target.closest('.pop') && !e.target.closest('#addPageBtn') && !e.target.closest('#moreBtn')) closePops(); });
+document.addEventListener('pointerdown', e => { if (!e.target.closest('.pop') && !e.target.closest('.opens')) closePops(); });
 function popItem(pop, label, fn, disabled) {
   const b = document.createElement('button'); b.className = 'item'; b.textContent = label; b.disabled = !!disabled; b.onclick = fn; pop.appendChild(b);
 }
@@ -1160,7 +1243,7 @@ function seg(pop, label, options, value, fn) {
   pop.insertAdjacentHTML('beforeend', `<div class="label">${esc(label)}</div>`);
   const row = document.createElement('div'); row.className = 'seg';
   options.forEach(([v, t]) => { const b = document.createElement('button'); b.textContent = t; if (String(v) === String(value)) b.className = 'on';
-    b.onclick = () => { fn(v); openMore(); }; row.appendChild(b); });
+    b.onclick = () => { fn(v); openMore(true); }; row.appendChild(b); });
   pop.appendChild(row);
 }
 function openAddPage() {
@@ -1168,25 +1251,33 @@ function openAddPage() {
   pop.insertAdjacentHTML('beforeend', `<div class="label">After page ${S.current + 1}</div>`);
   popItem(pop, 'Blank page', () => insertPage('blank'));
   popItem(pop, 'Graph-paper page', () => insertPage('graph'));
-  placePop(pop, $('#addPageBtn'));
+  openFly(pop, $('#addPageBtn'));
 }
-function openMore() {
+function openMore(keep) {
   const pop = $('#morePop'); pop.innerHTML = '';
+  popItem(pop, 'Open a lesson…', () => { closePops(); showLessons(); });
+  const has = !!S.pdf, cur = S.pages[S.current];
+  pop.insertAdjacentHTML('beforeend', `<div class="label">Zoom${has ? ' · ' + (S.zoom === 1 ? 'fit width' : Math.round(S.zoom * 100) + '%') : ''}</div>`);
+  const zr = document.createElement('div'); zr.className = 'seg';
+  [['−', () => setZoom(S.zoom / 1.25)], ['Fit width', () => setZoom(1)], ['+', () => setZoom(S.zoom * 1.25)]].forEach(([t, fn]) => {
+    const b = document.createElement('button'); b.textContent = t; b.disabled = !has; b.onclick = () => { fn(); openMore(true); }; zr.appendChild(b); });
+  pop.appendChild(zr);
+  popItem(pop, document.fullscreenElement ? 'Exit full screen' : 'Full screen', () => { closePops();
+    if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); });
+  pop.appendChild(document.createElement('hr'));
   seg(pop, 'Autosave', [[0, 'Off'], [1, '1 min'], [3, '3 min'], [5, '5 min']], prefs.autosave, v => { prefs.autosave = +v; prefs.save(); });
   seg(pop, 'Fingers', [['draw', 'Draw'], ['scroll', 'Scroll (pen draws)']], prefs.fingers, v => { prefs.fingers = v; prefs.save(); });
-  seg(pop, 'Toolbar', [['top', 'Top'], ['bottom', 'Bottom']], prefs.bar, v => { prefs.bar = v; prefs.save(); applyBar(); });
   pop.appendChild(document.createElement('hr'));
-  const has = !!S.pdf, cur = S.pages[S.current];
   popItem(pop, 'Clear ink on this page', () => clearInk(false), !has);
   popItem(pop, 'Clear ink on all pages', () => clearInk(true), !has);
   popItem(pop, 'Delete this added page', deleteInsertedPage, !(cur && cur.inserted));
   pop.appendChild(document.createElement('hr'));
   popItem(pop, 'Save a flattened copy…', () => { closePops(); saveCopy(true); }, !has);
   popItem(pop, 'Save a copy as…', () => { closePops(); saveCopy(false); }, !has);
-  pop.insertAdjacentHTML('beforeend', '<div class="label" style="text-transform:none;letter-spacing:0;line-height:1.5">Shortcuts: P pen · H highlighter · E eraser · L line · A arrow · K laser · V scroll · Ctrl+Z undo · Ctrl+S save · Page Up/Down</div>');
-  placePop(pop, $('#moreBtn'));
+  popItem(pop, 'Put the toolbar back on the right', () => { prefs.dock = { side: 'right', x: 14, y: null, collapsed: false }; prefs.save(); placeDock(); closePops(); });
+  pop.insertAdjacentHTML('beforeend', '<div class="label" style="text-transform:none;letter-spacing:0;line-height:1.5">Tip: drag the dots at the top of the toolbar to move it; tap them to shrink it.<br>Keys: P pen · H highlighter · L line · A arrow · E eraser · K laser · V scroll · Ctrl+Z undo · Ctrl+S save</div>');
+  openFly(pop, $('#moreBtn'), keep);
 }
-function applyBar() { document.body.classList.toggle('bar-bottom', prefs.bar === 'bottom'); }
 
 /* ======================= toolbar wiring ======================= */
 function updateUI() {
@@ -1194,18 +1285,25 @@ function updateUI() {
   const sb = $('#saveBtn'); sb.disabled = !has || S.saving; sb.classList.toggle('dirty', S.dirty); sb.classList.toggle('saving', S.saving);
   $('#undoBtn').disabled = !S.history.length; $('#redoBtn').disabled = !S.future.length;
   $('#addPageBtn').disabled = !has;
-  $('#pageLabel').textContent = has ? `${S.current + 1} / ${S.pages.length}` : '–';
+  $('#pageLabel').textContent = has ? `${S.current + 1}/${S.pages.length}` : '–';
   $('#prevBtn').disabled = !has || S.current === 0; $('#nextBtn').disabled = !has || S.current >= S.pages.length - 1;
 }
-document.querySelectorAll('#tools .tb').forEach(b => b.onclick = () => setTool(b.dataset.tool));
-$('#openBtn').onclick = showLessons;
+$('#drawBtn').onclick = () => { if (isInkTool(tool)) openDrawPop(); else { setTool(lastDraw); closePops(); } };
+$('#pointBtn').onclick = () => { if (POINT_TOOLS.includes(tool)) openPointPop(); else { setTool(lastPoint); closePops(); } };
+$('#colorBtn').onclick = () => openColorPop();
+$('#eraserBtn').onclick = () => { setTool('eraser'); closePops(); };
+// press and hold a tool button to see its choices right away
+['drawBtn', 'pointBtn'].forEach(id => { let t = 0; const b = $('#' + id);
+  b.addEventListener('pointerdown', () => { t = setTimeout(() => { t = -1; id === 'drawBtn' ? openDrawPop() : openPointPop(); }, 450); });
+  b.addEventListener('pointerup', e => { if (t === -1) { e.preventDefault(); b._skip = true; } clearTimeout(t); });
+  b.addEventListener('click', e => { if (b._skip) { b._skip = false; e.stopImmediatePropagation(); } }, true);
+  b.addEventListener('pointerleave', () => { if (t > 0) clearTimeout(t); });
+});
 $('#drawerClose').onclick = closeDrawer; $('#scrim').onclick = closeDrawer;
 $('#saveBtn').onclick = () => save();
 $('#undoBtn').onclick = undo; $('#redoBtn').onclick = redo;
-$('#addPageBtn').onclick = openAddPage; $('#moreBtn').onclick = openMore;
-$('#zoomIn').onclick = () => setZoom(S.zoom * 1.25); $('#zoomOut').onclick = () => setZoom(S.zoom / 1.25); $('#zoomFit').onclick = () => setZoom(1);
+$('#addPageBtn').onclick = openAddPage; $('#moreBtn').onclick = () => openMore();
 $('#prevBtn').onclick = () => scrollToPage(S.current - 1); $('#nextBtn').onclick = () => scrollToPage(S.current + 1);
-$('#fsBtn').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); };
 viewer.addEventListener('wheel', e => { if (e.ctrlKey && S.pdf) { e.preventDefault(); setZoom(S.zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1)); } }, { passive: false });
 document.addEventListener('keydown', e => {
   if ($('#dialog').classList.contains('show')) return;
@@ -1221,7 +1319,7 @@ document.addEventListener('keydown', e => {
   if (map[k]) setTool(map[k]);
 });
 
-applyBar(); setTool(prefs.tool); updateUI(); buildStart(); sizeLaser();
+setTool(prefs.tool); placeDock(); updateUI(); buildStart(); sizeLaser();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 window.__pdfeditor = S;   // handy for debugging in the console
 </script>
