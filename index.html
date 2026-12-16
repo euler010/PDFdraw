@@ -265,7 +265,7 @@ const viewer = $('#viewer');
 
 /* ======================= settings ======================= */
 const prefs = (() => {
-  const defaults = { ver: 2, eraser: 30, autosave: 1, fingers: 'draw', tool: 'pen', dock: { side: 'right', x: 34, y: null, collapsed: false }, autoFull: true,
+  const defaults = { ver: 2, smooth: 'light', eraser: 30, autosave: 1, fingers: 'draw', tool: 'pen', dock: { side: 'right', x: 34, y: null, collapsed: false }, autoFull: true,
     pen: { color: '#111111', width: 2 }, hl: { color: '#ffe600', width: 16 } };
   let v = {};
   try { v = JSON.parse(localStorage.getItem('pdfeditor.prefs') || '{}'); } catch (e) {}
@@ -414,6 +414,58 @@ function normalizeStroke(s) {
   return { id: s.id || uid(), tool: s.tool || 'pen', color: /^#[0-9a-f]{6}$/i.test(s.color) ? s.color : '#111111',
     width: +s.width || 2, opacity: s.opacity == null ? 1 : +s.opacity, straight: !!s.straight,
     paths: s.paths.filter(p => Array.isArray(p) && p.length >= 2).map(p => p.map(Number)) };
+}
+/* ---------- ink smoothing ----------
+   Takes the jitter out of pen strokes: a gentle weighted average along the stroke, split at sharp corners so
+   corners drawn on purpose stay sharp; the start and end stay where they were drawn. */
+const SMOOTH_RADIUS = { off: 0, light: 2, more: 4 };
+function binomial(r) { let w = [1]; for (let i = 0; i < 2 * r; i++) { const n = [1]; for (let j = 1; j < w.length; j++) n.push(w[j - 1] + w[j]); n.push(1); w = n; } return w; }
+function smoothRun(pts, a, b, r, w, out) {   // smooth points a..b (inclusive), keeping a and b fixed
+  for (let i = a; i <= b; i++) {
+    if (i === a || i === b) { out.push(pts[2 * i], pts[2 * i + 1]); continue; }
+    const k = Math.min(r, i - a, b - i); let sx = 0, sy = 0, sw = 0;
+    for (let j = -k; j <= k; j++) { const wt = w[r + j]; sx += pts[2 * (i + j)] * wt; sy += pts[2 * (i + j) + 1] * wt; sw += wt; }
+    out.push(sx / sw, sy / sw);
+  }
+}
+function smoothPath(pts, level) {
+  const r = SMOOTH_RADIUS[level] || 0, n = pts.length / 2;
+  if (!r || n < 4) return pts.slice();
+  const w = binomial(r), corners = [0], gap = 3;
+  for (let i = gap; i < n - gap; i++) {   // a corner: the stroke turns by more than about 65 degrees here
+    const ax = pts[2 * i] - pts[2 * (i - gap)], ay = pts[2 * i + 1] - pts[2 * (i - gap) + 1];
+    const bx = pts[2 * (i + gap)] - pts[2 * i], by = pts[2 * (i + gap) + 1] - pts[2 * i + 1];
+    const la = Math.hypot(ax, ay), lb = Math.hypot(bx, by);
+    if (la && lb && (ax * bx + ay * by) / (la * lb) < 0.42) {
+      // keep only the sharpest point of a corner
+      const last = corners[corners.length - 1];
+      if (i - last > gap) corners.push(i);
+    }
+  }
+  corners.push(n - 1);
+  const out = [];
+  for (let c = 0; c < corners.length - 1; c++) {
+    const seg = []; smoothRun(pts, corners[c], corners[c + 1], r, w, seg);
+    if (c > 0) seg.splice(0, 2);   // the corner point is shared by both runs
+    out.push(...seg);
+  }
+  return out;
+}
+// Drops points that sit almost exactly on the line between their neighbours (tol in PDF units).
+function simplifyPath(pts, tol) {
+  const n = pts.length / 2; if (n < 3) return pts.slice();
+  const keep = new Uint8Array(n); keep[0] = keep[n - 1] = 1;
+  const stack = [[0, n - 1]];
+  while (stack.length) {
+    const [a, b] = stack.pop(); let far = -1, fd = tol;
+    for (let i = a + 1; i < b; i++) {
+      const d = distToSeg(pts[2 * i], pts[2 * i + 1], pts[2 * a], pts[2 * a + 1], pts[2 * b], pts[2 * b + 1]);
+      if (d > fd) { fd = d; far = i; }
+    }
+    if (far >= 0) { keep[far] = 1; stack.push([a, far], [far, b]); }
+  }
+  const out = []; for (let i = 0; i < n; i++) if (keep[i]) out.push(pts[2 * i], pts[2 * i + 1]);
+  return out;
 }
 function distToSeg(px, py, x1, y1, x2, y2) {
   const dx = x2 - x1, dy = y2 - y1, l2 = dx * dx + dy * dy;
@@ -1006,7 +1058,7 @@ viewer.addEventListener('pointerdown', e => {
   if (tool === 'shape') stroke.shape = shapeKind;
   live.style.mixBlendMode = tool === 'hl' ? 'multiply' : 'normal';
   const pr0 = p.el.getBoundingClientRect();
-  active = { id: e.pointerId, p, stroke, start: [x, y], lastCss: [e.clientX, e.clientY], startCss: [e.clientX - pr0.left, e.clientY - pr0.top], sizeCss: 0 };
+  active = { id: e.pointerId, raw: [x, y], p, stroke, start: [x, y], lastCss: [e.clientX, e.clientY], startCss: [e.clientX - pr0.left, e.clientY - pr0.top], sizeCss: 0 };
   if (stroke.straight) stroke.paths = [[x, y, x, y]];
   queueLive();
 });
@@ -1047,13 +1099,13 @@ viewer.addEventListener('pointermove', e => {
     bboxCache.delete(stroke); queueLive(); return;
   }
   const evs = (e.getCoalescedEvents && e.getCoalescedEvents().length) ? e.getCoalescedEvents() : [e];
-  const path = stroke.paths[0];
   for (const ev of evs) {
     const dx = ev.clientX - active.lastCss[0], dy = ev.clientY - active.lastCss[1];
     if (dx * dx + dy * dy < 2.25) continue;
     active.lastCss = [ev.clientX, ev.clientY];
-    const [x, y] = toUser(p, ev.clientX, ev.clientY); path.push(x, y);
+    active.raw.push(...toUser(p, ev.clientX, ev.clientY));
   }
+  stroke.paths[0] = smoothPath(active.raw, prefs.smooth);
   queueLive();
 }, { passive: false });
 function endPointer(e) {
@@ -1062,7 +1114,10 @@ function endPointer(e) {
   if (active.laser) { active = null; return; }
   if (active.eraser) { finishErase(active); active = null; return; }
   const { p, stroke } = active; const sizeCss = active.sizeCss;
-  if (!stroke.straight && e.clientX != null && (e.clientX !== active.lastCss[0] || e.clientY !== active.lastCss[1]) && e.type === 'pointerup') stroke.paths[0].push(...toUser(p, e.clientX, e.clientY));
+  if (!stroke.straight) {   // finished pen/highlighter stroke: final smoothing, then drop unneeded points
+    if (e.clientX != null && (e.clientX !== active.lastCss[0] || e.clientY !== active.lastCss[1]) && e.type === 'pointerup') active.raw.push(...toUser(p, e.clientX, e.clientY));
+    stroke.paths[0] = simplifyPath(smoothPath(active.raw, prefs.smooth), 0.12 / p.scale);
+  }
   active = null;
   if (liveRaf) { cancelAnimationFrame(liveRaf); liveRaf = 0; }
   clearLive();
@@ -1631,6 +1686,7 @@ function openMore(keep) {
   pop.appendChild(document.createElement('hr'));
   seg(pop, 'Autosave', [[0, 'Off'], [1, '1 min'], [3, '3 min'], [5, '5 min']], prefs.autosave, v => { prefs.autosave = +v; prefs.save(); });
   seg(pop, 'Fingers', [['draw', 'Draw'], ['scroll', 'Scroll (pen draws)']], prefs.fingers, v => { prefs.fingers = v; prefs.save(); });
+  seg(pop, 'Ink smoothing', [['off', 'Off'], ['light', 'Light'], ['more', 'More']], prefs.smooth, v => { prefs.smooth = v; prefs.save(); });
   pop.appendChild(document.createElement('hr'));
   popItem(pop, 'Clear ink on this page', () => clearInk(false), !has);
   popItem(pop, 'Clear ink on all pages', () => clearInk(true), !has);

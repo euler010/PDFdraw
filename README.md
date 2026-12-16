@@ -15,6 +15,8 @@ A slim toolbar runs down the right side, between the page and the scrollbar (ful
 
 Several lessons can be open at once in tabs: "Open several lessons" on the start screen, or "Select several" in the Lessons panel, ticks two or three lessons and opens them together. Tapping one lesson opens it in a new tab; the tab strip appears when two or more are open (orange dot = unsaved, × closes, + opens another). Each lesson keeps its own ink, undo, page and zoom; autosave and crash recovery cover every open lesson.
 
+Ink smoothing (Settings → Off / Light / More, Light by default) takes the jitter out of pen and highlighter strokes while keeping deliberate corners sharp.
+
 Shortcuts: P pen · H highlighter · E eraser · L line · A arrow · K laser · V scroll · Ctrl+Z / Ctrl+Y · Ctrl+S · Page Up/Down.
 
 ## Files
