@@ -94,7 +94,7 @@
   h3.sub{font-size:14px;text-transform:uppercase;letter-spacing:.05em;color:#6b7785;margin:18px 0 8px}
 
   /* ---------- drawer ---------- */
-  #drawer{position:fixed;top:0;bottom:0;left:0;width:min(920px,96vw);background:#fff;z-index:40;transform:translateX(-105%);transition:transform .2s ease;
+  #drawer{position:fixed;top:0;bottom:0;left:0;right:calc(var(--dockW) + var(--sbw, 23px));background:#fff;z-index:40;transform:translateX(-105%);transition:transform .2s ease;
     display:flex;flex-direction:column;box-shadow:4px 0 30px rgba(0,0,0,.35)}
   #drawer.open{transform:none}
   #drawer header{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 14px;border-bottom:1px solid #e3e8ee}
@@ -804,7 +804,10 @@ function openColorPop() {
 
 /* ---------- the toolbar sits between the page and the scrollbar ---------- */
 const dock = $('#dock');
-function placeDock() { dock.style.right = Math.max(0, viewer.offsetWidth - viewer.clientWidth) + 'px'; }
+function placeDock() {
+  const sb = Math.max(0, viewer.offsetWidth - viewer.clientWidth);
+  dock.style.right = sb + 'px'; document.documentElement.style.setProperty('--sbw', sb + 'px');   // the Lessons panel stops at the toolbar
+}
 window.addEventListener('resize', placeDock);
 
 const touches = new Map(); let gesture = null; let active = null;
