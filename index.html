@@ -109,7 +109,7 @@
 
   /* ---------- start screen ---------- */
   #start{position:absolute;top:0;bottom:0;left:0;right:var(--dockW);display:flex;align-items:center;justify-content:center;padding:24px;z-index:3}
-  .card{background:#fff;border-radius:18px;box-shadow:0 10px 40px rgba(0,0,0,.35);padding:32px;max-width:640px;width:100%;max-height:100%;overflow:auto}
+  .card{background:#fff;border-radius:18px;box-shadow:0 10px 40px rgba(0,0,0,.35);padding:32px;width:75%;min-width:min(560px,100%);max-height:100%;overflow:auto}
   .card h1{margin:0 0 18px;font-size:30px}
   .card p{color:#555;margin:0 0 20px;font-size:16px;line-height:1.45}
   .big{display:flex;align-items:center;gap:14px;width:100%;padding:16px 18px;margin:0 0 10px;border-radius:14px;border:2px solid #d6dde6;background:#f7f9fb;
@@ -1660,7 +1660,7 @@ async function buildStart() {
   const sb = $('#startButtons'); sb.innerHTML = '';
   const big = (icon, title, sub, fn, primary) => {
     const b = document.createElement('button'); b.className = 'big' + (primary ? ' primary' : '');
-    b.innerHTML = `${icon}<div>${esc(title)}${sub ? `<small>${esc(sub)}</small>` : ''}</div>`; b.onclick = fn; sb.appendChild(b);
+    b.innerHTML = `${icon}<div>${esc(title)}</div>`; b.title = sub || ''; b.onclick = fn; sb.appendChild(b);   // the longer description shows on hover
   };
   if (EMBEDDED) {
     const a = document.createElement('a'); a.className = 'big primary'; a.href = location.href; a.target = '_blank'; a.rel = 'noopener';
