@@ -39,6 +39,7 @@
   .db .dot{display:block;border-radius:50%;box-shadow:0 0 0 2px #fff,0 0 0 3px rgba(0,0,0,.3)}
   #saveBtn.dirty::after{content:"";position:absolute;top:6px;right:7px;width:9px;height:9px;border-radius:50%;background:#f5a524}
   #saveBtn.saving svg{animation:pulse 1s infinite}
+  #saveBtn.justsaved::after{content:"✓";position:absolute;top:3px;right:5px;font-size:12px;font-weight:700;color:#1d8f4e;background:none}
   @keyframes pulse{50%{opacity:.3}}
   .dsep{width:30px;height:1px;background:#b3c3d3;margin:3px 0;flex:0 0 auto}
   #pageLabel{font-size:13px;color:var(--dk);font-weight:600;font-variant-numeric:tabular-nums;line-height:1;padding:2px 0;text-align:center;white-space:nowrap}
@@ -281,7 +282,7 @@ const S = {
   pdf: null, bytes: null, pages: [],
   handle: null, name: '', path: '', key: '', knownModified: 0,
   dirty: false, changeId: 0, saving: false, lastSave: 0, lastChange: 0, autoPaused: false,
-  history: [], future: [], zoom: 1, layoutGen: 0, current: 0
+  history: [], future: [], zoom: 1, layoutGen: 0, current: 0, bytesVer: 0, knownSize: -1
 };
 const FS_API = 'showDirectoryPicker' in window;
 let EMBEDDED = false; try { EMBEDDED = window.self !== window.top; } catch (e) { EMBEDDED = true; }
@@ -400,8 +401,9 @@ const K = n => L.PDFName.of(n);
 // Pull this app's ink annotations out of a PDF; returns clean bytes + strokes per page.
 async function stripInk(bytes) {
   const doc = await L.PDFDocument.load(bytes, { ignoreEncryption: true, updateMetadata: false });
-  const strokes = [], inserted = []; let found = 0;
+  const strokes = [], inserted = []; let found = 0, converted = 0;
   doc.getPages().forEach(pg => {
+    const removedPopups = new Set();
     const list = []; strokes.push(list);
     const ins = pg.node.get(K('PDFedInserted')); inserted.push(!!ins && String(ins) === 'true');
     let annots; try { annots = pg.node.lookupMaybe(K('Annots'), L.PDFArray); } catch (e) { annots = null; }
@@ -409,8 +411,14 @@ async function stripInk(bytes) {
     for (let k = annots.size() - 1; k >= 0; k--) {
       let a; try { a = annots.lookupMaybe(k, L.PDFDict); } catch (e) { continue; }
       if (!a) continue;
-      const data = a.get(K('PDFedData')); if (!data) continue;
-      try { const s = normalizeStroke(JSON.parse(data.decodeText())); if (s) list.unshift(s); } catch (e) {}
+      const data = a.get(K('PDFedData'));
+      if (data) { try { const s = normalizeStroke(JSON.parse(data.decodeText())); if (s) list.unshift(s); } catch (e) {} }
+      else {
+        // Freehand ink drawn earlier in another program (e.g. Acrobat): turn it into ink this app can erase.
+        const s = foreignInk(a); if (!s) continue;
+        list.unshift(s); converted++;
+        try { const pop = a.get(K('Popup')); if (pop) removedPopups.add(String(pop)); } catch (e) {}
+      }
       try {
         const ap = a.lookupMaybe(K('AP'), L.PDFDict); const n = ap && ap.get(K('N'));
         if (n instanceof L.PDFRef) doc.context.delete(n);
@@ -418,9 +426,38 @@ async function stripInk(bytes) {
       const raw = annots.get(k); if (raw instanceof L.PDFRef) doc.context.delete(raw);
       annots.remove(k); found++;
     }
+    // remove the little comment pop-ups that belonged to converted ink
+    for (let k = annots.size() - 1; k >= 0; k--) {
+      const raw = annots.get(k); if (!removedPopups.has(String(raw))) continue;
+      if (raw instanceof L.PDFRef) doc.context.delete(raw); annots.remove(k);
+    }
   });
   const clean = found ? await doc.save() : bytes;
-  return { clean: new Uint8Array(clean), strokes, inserted, hadInk: found > 0 };
+  return { clean: new Uint8Array(clean), strokes, inserted, hadInk: found > 0, converted };
+}
+function foreignInk(a) {
+  try {
+    if (String(a.get(K('Subtype'))) !== '/Ink') return null;
+    const list = a.lookupMaybe(K('InkList'), L.PDFArray); if (!list) return null;
+    const num = o => { try { return o.asNumber(); } catch (e) { return NaN; } };
+    const paths = [];
+    for (let i = 0; i < list.size(); i++) {
+      const arr = list.lookupMaybe(i, L.PDFArray); if (!arr) continue;
+      const pts = arr.asArray().map(o => num(o.asNumber ? o : a.context.lookup(o))).filter(v => isFinite(v));
+      if (pts.length >= 2) paths.push(pts.slice(0, pts.length - (pts.length % 2)));
+    }
+    if (!paths.length) return null;
+    let rgb = [0, 0, 0]; const c = a.lookupMaybe(K('C'), L.PDFArray);
+    if (c) { const v = c.asArray().map(num);
+      if (v.length === 1) rgb = [v[0], v[0], v[0]];
+      else if (v.length === 3) rgb = v;
+      else if (v.length === 4) rgb = [(1 - v[0]) * (1 - v[3]), (1 - v[1]) * (1 - v[3]), (1 - v[2]) * (1 - v[3])]; }
+    let w = 1; const bs = a.lookupMaybe(K('BS'), L.PDFDict), border = a.lookupMaybe(K('Border'), L.PDFArray);
+    if (bs && bs.get(K('W'))) w = num(bs.lookup(K('W'))); else if (border && border.size() > 2) w = num(border.lookup(2));
+    const ca = a.get(K('CA')) ? num(a.lookup(K('CA'))) : 1;
+    const hex = '#' + rgb.map(v => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, '0')).join('');
+    return normalizeStroke({ tool: ca < 0.9 ? 'hl' : 'pen', color: hex, width: isFinite(w) && w > 0 ? w : 1, opacity: isFinite(ca) ? ca : 1, straight: true, paths });
+  } catch (e) { return null; }
 }
 function appearance(doc, s) {
   const b = strokeBounds(s), pad = s.width / 2 + 1;
@@ -495,10 +532,10 @@ async function loadPdf(records) {
 async function openDocument(rawBytes, meta) {
   busy(true, 'Opening ' + meta.name + '…');
   try {
-    const { clean, strokes, inserted, hadInk } = await stripInk(rawBytes);
+    const { clean, strokes, inserted, hadInk, converted } = await stripInk(rawBytes);
     S.bytes = clean;
     S.handle = meta.handle || null; S.name = meta.name; S.path = meta.path || '';
-    S.key = (S.path ? S.path + '/' : '') + S.name; S.knownModified = meta.lastModified || 0;
+    S.key = (S.path ? S.path + '/' : '') + S.name; S.knownModified = meta.lastModified || 0; S.knownSize = meta.size == null ? -1 : meta.size; S.bytesVer++;
     S.history = []; S.future = []; S.dirty = false; S.changeId = 0; S.autoPaused = false; S.lastSave = Date.now();
     S.structChanged = false; S.draftPending = false; $('#banner').classList.remove('show');
     await loadPdf(strokes.map((st, i) => newPageRecord(st, inserted[i])));
@@ -507,6 +544,7 @@ async function openDocument(rawBytes, meta) {
     document.title = S.name.replace(/\.pdf$/i, '') + ' – PDF Editor';
     updateUI(); closeDrawer();
     if (!(await checkDraft()) && !hadInk) offerBackup();
+    if (converted) toast(`Ink from another program (${converted} stroke${converted > 1 ? 's' : ''}) can now be erased here. It's kept in the PDF when you save.`);
     if (S.handle) rememberRecent();
     if (!S.handle) toast('Opened without a save location — Save will ask where to put it.');
   } catch (err) {
@@ -629,37 +667,45 @@ function markDirty() { S.dirty = true; S.changeId++; S.lastChange = Date.now(); 
 /* ---------- crash recovery: unsaved ink is copied to this browser's storage after every change ---------- */
 let draftTimer = 0;
 function scheduleDraft() { clearTimeout(draftTimer); draftTimer = setTimeout(writeDraft, 300); }
+// The PDF itself is only copied when pages were added or removed (S.bytesVer changes), not on every stroke.
 async function writeDraft() {
   clearTimeout(draftTimer);
-  if (!S.key || !S.dirty || S.draftPending) return;
+  if (!S.key || !S.dirty) return;
+  const key = 'draft:' + S.key + (S.draftPending ? '#new' : '');   // never overwrite an unanswered recovery copy
   const d = { date: Date.now(), baseModified: S.knownModified, name: S.name,
-    pages: S.pages.map(p => p.strokes), inserted: S.pages.map(p => p.inserted) };
-  if (S.structChanged) d.bytes = S.bytes;     // pages were added or removed, so keep the page layout too
-  await idb.set('draft:' + S.key, d);
+    pages: S.pages.map(p => p.strokes), inserted: S.pages.map(p => p.inserted), hasBytes: !!S.structChanged };
+  if (S.structChanged && S.draftBytesVer !== S.bytesVer + key) { await idb.set('pdf:' + key, S.bytes); S.draftBytesVer = S.bytesVer + key; }
+  await idb.set(key, d);
 }
-const clearDraft = key => { clearTimeout(draftTimer); return idb.del('draft:' + (key || S.key)); };
+async function clearDraft(k) {
+  clearTimeout(draftTimer); k = k || S.key;
+  for (const x of ['draft:' + k, 'draft:' + k + '#new']) { await idb.del(x); await idb.del('pdf:' + x); }
+  S.draftBytesVer = null;
+}
 async function checkDraft() {
   const key = S.key; if (!key) return false;
-  const d = await idb.get('draft:' + key);
-  if (!d || S.key !== key) return false;
-  if (!d.bytes && !(d.pages || []).some(a => a.length)) { clearDraft(key); return false; }
+  const a = await idb.get('draft:' + key), b = await idb.get('draft:' + key + '#new');
+  const pick = [a && ['draft:' + key, a], b && ['draft:' + key + '#new', b]].filter(Boolean).sort((x, y) => y[1].date - x[1].date)[0];
+  if (!pick || S.key !== key) return false;
+  const [dkey, d] = pick;
+  if (!d.hasBytes && !(d.pages || []).some(x => x.length)) { clearDraft(key); return false; }
   const when = new Date(d.date).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   const changed = d.baseModified && S.knownModified && d.baseModified !== S.knownModified;
   S.draftPending = true;
   showBanner(`Unsaved ink from ${when} was found for this lesson${changed ? ' (the PDF has been changed since then)' : ''}. Restore it?`, [
-    ['Restore', () => { S.draftPending = false; restoreDraft(d); }, 'primary'],
-    ['Discard', () => { S.draftPending = false; clearDraft(key).then(() => { if (S.dirty) writeDraft(); }); }]
+    ['Restore', async () => { S.draftPending = false; const bytes = d.hasBytes ? await idb.get('pdf:' + dkey) : null; await clearDraft(key); restoreDraft(d, bytes); }, 'primary'],
+    ['Discard', async () => { S.draftPending = false; await clearDraft(key); if (S.dirty) writeDraft(); }]
   ]);
   return true;
 }
-async function restoreDraft(d) {
+async function restoreDraft(d, bytes) {
   busy(true, 'Restoring unsaved ink…');
   try {
     const clean = st => (st || []).map(normalizeStroke).filter(Boolean);
     let recs;
-    if (d.bytes) { S.bytes = new Uint8Array(d.bytes); S.structChanged = true; recs = d.pages.map((st, i) => newPageRecord(clean(st), d.inserted && d.inserted[i])); }
+    if (bytes) { S.bytes = new Uint8Array(bytes); S.bytesVer++; S.structChanged = true; recs = d.pages.map((st, i) => newPageRecord(clean(st), d.inserted && d.inserted[i])); }
     else recs = S.pages.map((p, i) => newPageRecord(clean(d.pages[i]), p.inserted));
-    const lost = d.bytes ? 0 : (d.pages || []).slice(recs.length).reduce((n, a) => n + a.length, 0);
+    const lost = bytes ? 0 : (d.pages || []).slice(recs.length).reduce((n, a) => n + a.length, 0);
     S.history = []; S.future = [];
     await loadPdf(recs); markDirty();
     toast(lost ? `Unsaved ink restored (${lost} stroke(s) on pages that no longer exist were left out). Press Save to keep it.` : 'Unsaved ink restored. Press Save to keep it in the PDF.');
@@ -774,7 +820,7 @@ function openEraserPop() {
     const v = Math.round(8 + (d - 10) * 32 / 66);   // preview sizes 8–40 px
     b.innerHTML = `<span style="display:block;width:${v}px;height:${v}px;border-radius:50%;border:2px solid currentColor;box-sizing:border-box"></span>${names[i]}`;
     b.style.height = '74px'; b.style.justifyContent = 'flex-end'; b.style.paddingBottom = '8px';
-    b.onclick = () => { prefs.eraser = d; prefs.save(); refreshDock(); closePops(); }; row.appendChild(b); });
+    b.onclick = () => { prefs.eraser = d; prefs.save(); setTool('eraser'); closePops(); }; row.appendChild(b); });
   pop.appendChild(row); openFly(pop, $('#eraserBtn'));
 }
 function openPointPop() {
@@ -784,7 +830,7 @@ function openPointPop() {
     b.innerHTML = svgIcon(TOOL_ICON[t]) + (t === 'hand' ? 'Scroll' : 'Laser'); b.onclick = () => { setTool(t); closePops(); }; row.appendChild(b); });
   pop.appendChild(row); openFly(pop, $('#pointBtn'));
 }
-function openColorPop() {
+function openColorPop(keep) {
   const k = optsKey(), o = prefs[k], pop = $('#colorPop');
   pop.innerHTML = `<div class="label">${k === 'hl' ? 'Highlighter' : 'Pen, line and arrow'} color</div>`;
   const grid = document.createElement('div'); grid.className = 'swgrid';
@@ -800,10 +846,10 @@ function openColorPop() {
     const b = document.createElement('button'); b.className = 'wb' + (o.width === w ? ' on' : '');
     const d = k === 'hl' ? Math.round(6 + w * 0.7) : Math.round(4 + w * 3);
     b.innerHTML = `<i style="width:${d}px;height:${d}px;${k === 'hl' ? 'background:' + o.color + ';opacity:.8' : ''}"></i>`;
-    b.onclick = () => { o.width = w; prefs.save(); if (!isInkTool(tool)) setTool(lastDraw); else refreshDock(); openColorPop(); };
+    b.onclick = () => { o.width = w; prefs.save(); if (!isInkTool(tool)) setTool(lastDraw); else refreshDock(); openColorPop(true); };
     row.appendChild(b);
   });
-  pop.appendChild(row); openFly(pop, $('#colorBtn'), true);
+  pop.appendChild(row); openFly(pop, $('#colorBtn'), keep);
 }
 
 /* ---------- the toolbar sits between the page and the scrollbar ---------- */
@@ -925,7 +971,9 @@ function endPointer(e) {
   if (!active || e.pointerId !== active.id) return;
   if (active.laser) { active = null; return; }
   if (active.eraser) { finishErase(active); active = null; return; }
-  const { p, stroke } = active; const sizeCss = active.sizeCss; active = null;
+  const { p, stroke } = active; const sizeCss = active.sizeCss;
+  if (!stroke.straight && e.clientX != null && (e.clientX !== active.lastCss[0] || e.clientY !== active.lastCss[1]) && e.type === 'pointerup') stroke.paths[0].push(...toUser(p, e.clientX, e.clientY));
+  active = null;
   if (liveRaf) { cancelAnimationFrame(liveRaf); liveRaf = 0; }
   clearLive();
   if (stroke.tool === 'shape') { if (sizeCss < 6) return; }   // ignore taps with the shape tool
@@ -1054,6 +1102,7 @@ async function save(opts = {}) {
       return false;
     }
     const f = await S.handle.getFile();
+    if (S.knownModified && f.lastModified !== S.knownModified && f.size === S.knownSize) S.knownModified = f.lastModified;
     if (S.knownModified && f.lastModified !== S.knownModified) {
       if (auto) { S.autoPaused = true; toast('Autosave paused: this PDF was changed outside the app. Press Save to decide what to do.', true); return false; }
       S.saving = false; updateUI();
@@ -1066,11 +1115,13 @@ async function save(opts = {}) {
     }
     const bytes = await buildPdf(false);
     const w = await S.handle.createWritable(); await w.write(bytes); await w.close();
-    try { S.knownModified = (await S.handle.getFile()).lastModified; } catch (e) {}
+    try { const f2 = await S.handle.getFile(); S.knownModified = f2.lastModified; S.knownSize = f2.size; } catch (e) { S.knownSize = bytes.length; }
     if (S.changeId === startId) { S.dirty = false; S.structChanged = false; clearDraft(); } else writeDraft();
     S.lastSave = Date.now(); S.autoPaused = false;
     backupInk();
-    toast((auto ? 'Autosaved ' : 'Saved ') + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }));
+    const t = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    if (!auto) toast('Saved ' + t);
+    const sb = $('#saveBtn'); sb.title = 'Save (Ctrl+S) — last saved ' + t; sb.classList.add('justsaved'); setTimeout(() => sb.classList.remove('justsaved'), 1800);
     return true;
   } catch (err) {
     console.error(err); toast('Could not save: ' + (err.message || err), true); return false;
@@ -1082,11 +1133,11 @@ async function reloadKeepInk(file) {
     const raw = new Uint8Array(await file.arrayBuffer());
     const { clean, inserted } = await stripInk(raw);
     const keep = S.pages.map(p => p.strokes);
-    S.bytes = clean; S.knownModified = file.lastModified;
+    S.bytes = clean; S.bytesVer++; S.knownModified = file.lastModified; S.knownSize = file.size;
     const recs = inserted.map((ins, i) => newPageRecord(keep[i] ? keep[i] : [], ins));
     const dropped = keep.slice(recs.length).reduce((n, a) => n + a.length, 0);
     S.history = []; S.future = [];
-    S.structChanged = true; await loadPdf(recs); markDirty();
+    S.structChanged = true; S.bytesVer++; await loadPdf(recs); markDirty();
     toast(dropped ? `Loaded the new PDF. ${dropped} stroke(s) on pages that no longer exist were dropped. Press Save.` : 'Loaded the new PDF with your ink on top. Press Save to keep it.');
   } catch (err) { toast('Could not load the new PDF: ' + err.message, true); }
   finally { busy(false); }
@@ -1104,7 +1155,7 @@ async function saveCopy(flatten) {
       catch (e) { pickerFailed(e); return false; }
       busy(true, 'Saving…');
       const w = await h.createWritable(); await w.write(bytes); await w.close();
-      if (!flatten) { S.handle = h; S.name = h.name; S.path = ''; S.key = h.name; S.knownModified = (await h.getFile()).lastModified; S.dirty = false; S.structChanged = false; S.lastSave = Date.now(); rememberRecent(); backupInk(); }
+      if (!flatten) { S.handle = h; S.name = h.name; S.path = ''; S.key = h.name; { const f2 = await h.getFile(); S.knownModified = f2.lastModified; S.knownSize = f2.size; } S.dirty = false; S.structChanged = false; S.lastSave = Date.now(); rememberRecent(); backupInk(); }
     } else {
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
       a.download = suggested; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
@@ -1185,7 +1236,7 @@ async function insertPage(kind) {
     }
     S.bytes = new Uint8Array(await doc.save());
     const recs = S.pages.slice(); recs.splice(idx + 1, 0, newPageRecord([], true));
-    S.structChanged = true; await loadPdf(recs); markDirty();
+    S.structChanged = true; S.bytesVer++; await loadPdf(recs); markDirty();
     requestAnimationFrame(() => scrollToPage(idx + 1));
     toast(kind === 'graph' ? 'Graph-paper page added.' : 'Blank page added.');
   } catch (err) { toast('Could not add a page: ' + err.message, true); }
@@ -1203,7 +1254,7 @@ async function deleteInsertedPage() {
     const doc = await L.PDFDocument.load(S.bytes, { ignoreEncryption: true, updateMetadata: false });
     doc.removePage(idx); S.bytes = new Uint8Array(await doc.save());
     const recs = S.pages.slice(); recs.splice(idx, 1);
-    S.structChanged = true; await loadPdf(recs); markDirty(); requestAnimationFrame(() => scrollToPage(Math.max(0, idx - 1), false));
+    S.structChanged = true; S.bytesVer++; await loadPdf(recs); markDirty(); requestAnimationFrame(() => scrollToPage(Math.max(0, idx - 1), false));
   } catch (err) { toast('Could not remove the page: ' + err.message, true); }
   finally { busy(false); }
 }
@@ -1257,8 +1308,15 @@ async function openFromHandle(handle, path) {
     busy(true, 'Opening ' + handle.name + '…');
     const file = await handle.getFile();
     const bytes = new Uint8Array(await file.arrayBuffer());
-    await openDocument(bytes, { handle, name: handle.name, path, lastModified: file.lastModified });
-  } catch (err) { busy(false); toast('Could not open that file: ' + (err.message || err), true); }
+    await openDocument(bytes, { handle, name: handle.name, path, lastModified: file.lastModified, size: file.size });
+  } catch (err) {
+    busy(false);
+    if (err && err.name === 'NotFoundError') {
+      toast('"' + handle.name + '" was moved, renamed or deleted, so it was removed from Recent.', true);
+      const rec = ((await idb.get('recent')) || []).filter(r => !(r.name === handle.name && r.path === path));
+      await idb.set('recent', rec); buildStart(); if ($('#drawer').classList.contains('open') && !folderStack.length) showLessons();
+    } else toast('Could not open that file: ' + (err.message || err), true);
+  }
 }
 async function openSinglePicker() {
   if (window.showOpenFilePicker) {
@@ -1458,7 +1516,8 @@ function updateUI() {
   $('#undoBtn').disabled = !S.history.length; $('#redoBtn').disabled = !S.future.length;
   $('#addPageBtn').disabled = !has;
   $('#pageLabel').textContent = has ? `${S.current + 1}/${S.pages.length}` : '–';
-  $('#prevBtn').disabled = !has || viewer.scrollTop <= 1; $('#nextBtn').disabled = !has || S.current >= S.pages.length - 1;
+  $('#prevBtn').disabled = !has || viewer.scrollTop <= 1;
+  $('#nextBtn').disabled = !has || !S.pages.length || viewer.scrollTop >= S.pages[S.pages.length - 1].el.offsetTop - 12 - 4;
 }
 $('#drawBtn').onclick = () => { if (DRAW_TOOLS.includes(tool)) openDrawPop(); else { setTool(lastDraw); closePops(); } };
 $('#pointBtn').onclick = () => { if (POINT_TOOLS.includes(tool)) openPointPop(); else { setTool(lastPoint); closePops(); } };
@@ -1472,6 +1531,7 @@ $('#shapeBtn').onclick = () => { if (tool === 'shape') openShapePop(); else { se
   b.addEventListener('click', e => { if (b._skip) { b._skip = false; e.stopImmediatePropagation(); } }, true);
   b.addEventListener('pointerleave', () => { if (t > 0) clearTimeout(t); });
 });
+dock.addEventListener('contextmenu', e => e.preventDefault());
 $('#drawerClose').onclick = closeDrawer; $('#scrim').onclick = closeDrawer;
 $('#saveBtn').onclick = () => save();
 function toggleFull() { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else document.documentElement.requestFullscreen().catch(() => {}); }
@@ -1482,14 +1542,14 @@ document.addEventListener('fullscreenchange', () => { const on = !!document.full
   setTimeout(placeDock, 50); });
 $('#undoBtn').onclick = undo; $('#redoBtn').onclick = redo;
 $('#addPageBtn').onclick = openAddPage; $('#moreBtn').onclick = () => openMore();
-// Up/Down move by most of a screen (not page by page), so the page breaks can sit anywhere on the screen.
-// Up/Down jump to the top of a page (the scrollbar still scrolls freely). Up first goes to the top of the
-// current page if you're partway down it, then to the previous page.
+// Up/Down jump to the top of a page (the scrollbar still scrolls freely): Down goes to the next page top below
+// the top of the screen, Up to the nearest page top above it.
 function pageJump(dir) {
   if (!S.pages.length) return;
-  const cur = S.pages[S.current], top = cur.el.offsetTop - 12;
-  if (dir > 0) scrollToPage(S.current + 1);
-  else scrollToPage(viewer.scrollTop > top + 4 ? S.current : S.current - 1);
+  const y = viewer.scrollTop, tops = S.pages.map(p => p.el.offsetTop - 12);
+  let i = dir > 0 ? tops.findIndex(t => t > y + 4) : (() => { let k = -1; tops.forEach((t, n) => { if (t < y - 4) k = n; }); return k; })();
+  if (i < 0) i = dir > 0 ? S.pages.length - 1 : 0;
+  scrollToPage(i);
 }
 $('#prevBtn').onclick = () => pageJump(-1); $('#nextBtn').onclick = () => pageJump(1);
 viewer.addEventListener('wheel', e => { if (e.ctrlKey && S.pdf) { e.preventDefault(); setZoom(S.zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1)); } }, { passive: false });
