@@ -138,6 +138,7 @@
   .pop .seg button{flex:1;border:1px solid #d6dde6;background:#f7f9fb;border-radius:9px;padding:10px 6px;font:inherit;font-size:15px;cursor:pointer}
   .pop .seg button.on{background:var(--accent);border-color:var(--accent);color:#fff}
   .pop hr{border:0;border-top:1px solid #e9edf2;margin:6px 4px}
+  .pop .item svg.ico{width:22px;height:22px;stroke:#3d5470;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
   #dialog{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:60;display:none;align-items:center;justify-content:center;padding:20px}
   #dialog.show{display:flex}
   #dialog .box{background:#fff;border-radius:16px;padding:26px;max-width:560px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.4)}
@@ -197,9 +198,9 @@
     <button class="db" id="redoBtn" title="Redo (Ctrl+Y)" disabled><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
     <button class="db opens" id="addPageBtn" title="Add a blank or graph-paper page" disabled><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v6M9 14h6"/></svg></button>
     <div class="dsep"></div>
-    <button class="db" id="prevBtn" title="Scroll up (Page Up)"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+    <button class="db" id="prevBtn" title="Previous page (Page Up)"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
     <div id="pageLabel">–</div>
-    <button class="db" id="nextBtn" title="Scroll down (Page Down)"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+    <button class="db" id="nextBtn" title="Next page (Page Down)"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
   </div>
 </div>
 <div id="scrim"></div>
@@ -1405,8 +1406,10 @@ function openFly(pop, btn, keepIfOpen) {
 }
 function closePops() { document.querySelectorAll('.pop').forEach(p => p.classList.remove('show')); }
 document.addEventListener('pointerdown', e => { if (!e.target.closest('.pop') && !e.target.closest('.opens')) closePops(); });
-function popItem(pop, label, fn, disabled) {
-  const b = document.createElement('button'); b.className = 'item'; b.textContent = label; b.disabled = !!disabled; b.onclick = fn; pop.appendChild(b);
+function popItem(pop, label, fn, disabled, icon) {
+  const b = document.createElement('button'); b.className = 'item'; b.disabled = !!disabled; b.onclick = fn;
+  if (icon) { b.innerHTML = icon; b.appendChild(document.createTextNode(label)); } else b.textContent = label;
+  pop.appendChild(b);
 }
 function seg(pop, label, options, value, fn) {
   pop.insertAdjacentHTML('beforeend', `<div class="label">${esc(label)}</div>`);
@@ -1424,7 +1427,9 @@ function openAddPage() {
 }
 function openMore(keep) {
   const pop = $('#morePop'); pop.innerHTML = '';
-  popItem(pop, 'Open a lesson…', () => { closePops(); showLessons(); });
+  popItem(pop, 'Open a lesson…', () => { closePops(); showLessons(); }, false,
+    '<svg class="ico" viewBox="0 0 24 24"><path d="M6 14l1.5-2.9A2 2 0 0 1 9.2 10H20a2 2 0 0 1 1.9 2.5l-1.5 6a2 2 0 0 1-2 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.7.9l.8 1.2a2 2 0 0 0 1.7.9H18a2 2 0 0 1 2 2v2"/></svg>');
+  pop.appendChild(document.createElement('hr'));
   const has = !!S.pdf, cur = S.pages[S.current];
   pop.insertAdjacentHTML('beforeend', `<div class="label">Zoom${has ? ' · ' + (S.zoom === 1 ? 'fit width' : Math.round(S.zoom * 100) + '%') : ''}</div>`);
   const zr = document.createElement('div'); zr.className = 'seg';
@@ -1453,7 +1458,7 @@ function updateUI() {
   $('#undoBtn').disabled = !S.history.length; $('#redoBtn').disabled = !S.future.length;
   $('#addPageBtn').disabled = !has;
   $('#pageLabel').textContent = has ? `${S.current + 1}/${S.pages.length}` : '–';
-  $('#prevBtn').disabled = !has || viewer.scrollTop <= 1; $('#nextBtn').disabled = !has || viewer.scrollTop + viewer.clientHeight >= viewer.scrollHeight - 1;
+  $('#prevBtn').disabled = !has || viewer.scrollTop <= 1; $('#nextBtn').disabled = !has || S.current >= S.pages.length - 1;
 }
 $('#drawBtn').onclick = () => { if (DRAW_TOOLS.includes(tool)) openDrawPop(); else { setTool(lastDraw); closePops(); } };
 $('#pointBtn').onclick = () => { if (POINT_TOOLS.includes(tool)) openPointPop(); else { setTool(lastPoint); closePops(); } };
@@ -1478,8 +1483,15 @@ document.addEventListener('fullscreenchange', () => { const on = !!document.full
 $('#undoBtn').onclick = undo; $('#redoBtn').onclick = redo;
 $('#addPageBtn').onclick = openAddPage; $('#moreBtn').onclick = () => openMore();
 // Up/Down move by most of a screen (not page by page), so the page breaks can sit anywhere on the screen.
-function scrollByScreen(dir) { viewer.scrollBy({ top: dir * viewer.clientHeight * 0.8, behavior: 'smooth' }); }
-$('#prevBtn').onclick = () => scrollByScreen(-1); $('#nextBtn').onclick = () => scrollByScreen(1);
+// Up/Down jump to the top of a page (the scrollbar still scrolls freely). Up first goes to the top of the
+// current page if you're partway down it, then to the previous page.
+function pageJump(dir) {
+  if (!S.pages.length) return;
+  const cur = S.pages[S.current], top = cur.el.offsetTop - 12;
+  if (dir > 0) scrollToPage(S.current + 1);
+  else scrollToPage(viewer.scrollTop > top + 4 ? S.current : S.current - 1);
+}
+$('#prevBtn').onclick = () => pageJump(-1); $('#nextBtn').onclick = () => pageJump(1);
 viewer.addEventListener('wheel', e => { if (e.ctrlKey && S.pdf) { e.preventDefault(); setZoom(S.zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1)); } }, { passive: false });
 document.addEventListener('keydown', e => {
   if ($('#dialog').classList.contains('show')) return;
@@ -1488,8 +1500,8 @@ document.addEventListener('keydown', e => {
   if (mod && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
   if (mod && k === 'y') { e.preventDefault(); redo(); return; }
   if (mod || e.altKey) return;
-  if (e.key === 'PageDown') { e.preventDefault(); scrollByScreen(1); return; }
-  if (e.key === 'PageUp') { e.preventDefault(); scrollByScreen(-1); return; }
+  if (e.key === 'PageDown') { e.preventDefault(); pageJump(1); return; }
+  if (e.key === 'PageUp') { e.preventDefault(); pageJump(-1); return; }
   if (e.key === 'Escape') { closePops(); closeDrawer(); return; }
   const map = { p: 'pen', h: 'hl', e: 'eraser', l: 'line', a: 'arrow', k: 'laser', v: 'hand', s: 'shape' };
   if (map[k]) setTool(map[k]);
