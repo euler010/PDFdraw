@@ -4,10 +4,11 @@ A browser app for presenting lesson PDFs on a SmartBoard: open a PDF from the (s
 
 ## How it works
 - Runs in Chrome or Edge, with nothing to install. It can also be installed as an app from the browser menu, which adds a desktop icon and an "Open with" option for PDFs.
-- The PDF is read once into memory. Ink is drawn locally, so there's no lag. The file is written only on **Save**, on autosave (Off / 1 / 3 / 5 min), or when switching lessons.
+- The PDF is read once into memory. Ink is drawn locally, so there's no lag. The file is written only on **Save**, on autosave (every minute by default; Off / 1 / 3 / 5 min under More), or when switching lessons.
 - Ink is saved inside the original PDF as standard ink annotations. It shows up in Drive's preview and other PDF viewers, and it stays erasable when the PDF is reopened in this app.
 - If the PDF was replaced outside the app (for example, saved again from Google Docs), Save asks first. You can load the new PDF and keep your ink on top of it.
-- A backup of the ink is kept in the browser, so it can be put back if a lesson PDF is re-made.
+- Crash recovery: unsaved ink is copied to the browser's storage after every stroke. If the browser closes or the computer crashes before saving, reopening the lesson offers to restore it.
+- A backup of the saved ink is also kept in the browser, so it can be put back if a lesson PDF is re-made.
 
 ## Tools
 Scroll (and click links), pen, highlighter, stroke eraser, straight line, arrow, laser pointer, undo/redo, add a blank or graph-paper page, zoom, page up/down, full screen. Under **More**: autosave, finger draws vs. finger scrolls, toolbar top/bottom, clear ink, delete an added page, save a flattened copy.

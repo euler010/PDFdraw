@@ -217,11 +217,12 @@ const viewer = $('#viewer'), pagesEl = $('#pages');
 
 /* ======================= settings ======================= */
 const prefs = (() => {
-  const defaults = { autosave: 3, fingers: 'draw', bar: 'top', tool: 'pen',
+  const defaults = { ver: 2, autosave: 1, fingers: 'draw', bar: 'top', tool: 'pen',
     pen: { color: '#111111', width: 2 }, hl: { color: '#ffe600', width: 16 } };
   let v = {};
   try { v = JSON.parse(localStorage.getItem('pdfeditor.prefs') || '{}'); } catch (e) {}
   const p = Object.assign({}, defaults, v);
+  if (!v.ver) { p.autosave = 1; p.ver = 2; }   // version 2: autosave every minute by default
   p.pen = Object.assign({}, defaults.pen, v.pen); p.hl = Object.assign({}, defaults.hl, v.hl);
   p.save = () => { try { localStorage.setItem('pdfeditor.prefs', JSON.stringify(p)); } catch (e) {} };
   return p;
@@ -467,12 +468,13 @@ async function openDocument(rawBytes, meta) {
     S.handle = meta.handle || null; S.name = meta.name; S.path = meta.path || '';
     S.key = (S.path ? S.path + '/' : '') + S.name; S.knownModified = meta.lastModified || 0;
     S.history = []; S.future = []; S.dirty = false; S.changeId = 0; S.autoPaused = false; S.lastSave = Date.now();
+    S.structChanged = false; S.draftPending = false; $('#banner').classList.remove('show');
     await loadPdf(strokes.map((st, i) => newPageRecord(st, inserted[i])));
     viewer.scrollTop = 0; S.current = 0;
     $('#start').style.display = 'none';
     document.title = S.name.replace(/\.pdf$/i, '') + ' – PDF Editor';
     updateUI(); closeDrawer();
-    if (!hadInk) offerBackup();
+    if (!(await checkDraft()) && !hadInk) offerBackup();
     if (S.handle) rememberRecent();
     if (!S.handle) toast('Opened without a save location — Save will ask where to put it.');
   } catch (err) {
@@ -591,7 +593,49 @@ new ResizeObserver(() => { clearTimeout(resizeTimer); resizeTimer = setTimeout((
   layout(); viewer.scrollTop = p.el.offsetTop + frac * p.el.offsetHeight; sizeLaser(); }, 120); }).observe(viewer);
 
 /* ======================= history ======================= */
-function markDirty() { S.dirty = true; S.changeId++; S.lastChange = Date.now(); updateUI(); }
+function markDirty() { S.dirty = true; S.changeId++; S.lastChange = Date.now(); updateUI(); scheduleDraft(); }
+
+/* ---------- crash recovery: unsaved ink is copied to this browser's storage after every change ---------- */
+let draftTimer = 0;
+function scheduleDraft() { clearTimeout(draftTimer); draftTimer = setTimeout(writeDraft, 300); }
+async function writeDraft() {
+  clearTimeout(draftTimer);
+  if (!S.key || !S.dirty || S.draftPending) return;
+  const d = { date: Date.now(), baseModified: S.knownModified, name: S.name,
+    pages: S.pages.map(p => p.strokes), inserted: S.pages.map(p => p.inserted) };
+  if (S.structChanged) d.bytes = S.bytes;     // pages were added or removed, so keep the page layout too
+  await idb.set('draft:' + S.key, d);
+}
+const clearDraft = key => { clearTimeout(draftTimer); return idb.del('draft:' + (key || S.key)); };
+async function checkDraft() {
+  const key = S.key; if (!key) return false;
+  const d = await idb.get('draft:' + key);
+  if (!d || S.key !== key) return false;
+  if (!d.bytes && !(d.pages || []).some(a => a.length)) { clearDraft(key); return false; }
+  const when = new Date(d.date).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const changed = d.baseModified && S.knownModified && d.baseModified !== S.knownModified;
+  S.draftPending = true;
+  showBanner(`Unsaved ink from ${when} was found for this lesson${changed ? ' (the PDF has been changed since then)' : ''}. Restore it?`, [
+    ['Restore', () => { S.draftPending = false; restoreDraft(d); }, 'primary'],
+    ['Discard', () => { S.draftPending = false; clearDraft(key).then(() => { if (S.dirty) writeDraft(); }); }]
+  ]);
+  return true;
+}
+async function restoreDraft(d) {
+  busy(true, 'Restoring unsaved ink…');
+  try {
+    const clean = st => (st || []).map(normalizeStroke).filter(Boolean);
+    let recs;
+    if (d.bytes) { S.bytes = new Uint8Array(d.bytes); S.structChanged = true; recs = d.pages.map((st, i) => newPageRecord(clean(st), d.inserted && d.inserted[i])); }
+    else recs = S.pages.map((p, i) => newPageRecord(clean(d.pages[i]), p.inserted));
+    const lost = d.bytes ? 0 : (d.pages || []).slice(recs.length).reduce((n, a) => n + a.length, 0);
+    S.history = []; S.future = [];
+    await loadPdf(recs); markDirty();
+    toast(lost ? `Unsaved ink restored (${lost} stroke(s) on pages that no longer exist were left out). Press Save to keep it.` : 'Unsaved ink restored. Press Save to keep it in the PDF.');
+  } catch (err) { toast('Could not restore the ink: ' + err.message, true); }
+  finally { busy(false); }
+}
+window.addEventListener('pagehide', () => { if (S.dirty) writeDraft(); });
 function pushHistory(entry) { S.history.push(entry); if (S.history.length > 300) S.history.shift(); S.future = []; markDirty(); }
 function applyEntry(e, inverse) {
   const add = (e.type === 'add') !== inverse; const touched = new Set();
@@ -824,7 +868,7 @@ async function save(opts = {}) {
     const bytes = await buildPdf(false);
     const w = await S.handle.createWritable(); await w.write(bytes); await w.close();
     try { S.knownModified = (await S.handle.getFile()).lastModified; } catch (e) {}
-    if (S.changeId === startId) S.dirty = false;
+    if (S.changeId === startId) { S.dirty = false; S.structChanged = false; clearDraft(); } else writeDraft();
     S.lastSave = Date.now(); S.autoPaused = false;
     backupInk();
     toast((auto ? 'Autosaved ' : 'Saved ') + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }));
@@ -843,7 +887,7 @@ async function reloadKeepInk(file) {
     const recs = inserted.map((ins, i) => newPageRecord(keep[i] ? keep[i] : [], ins));
     const dropped = keep.slice(recs.length).reduce((n, a) => n + a.length, 0);
     S.history = []; S.future = [];
-    await loadPdf(recs); markDirty();
+    S.structChanged = true; await loadPdf(recs); markDirty();
     toast(dropped ? `Loaded the new PDF. ${dropped} stroke(s) on pages that no longer exist were dropped. Press Save.` : 'Loaded the new PDF with your ink on top. Press Save to keep it.');
   } catch (err) { toast('Could not load the new PDF: ' + err.message, true); }
   finally { busy(false); }
@@ -861,7 +905,7 @@ async function saveCopy(flatten) {
       catch (e) { return false; }
       busy(true, 'Saving…');
       const w = await h.createWritable(); await w.write(bytes); await w.close();
-      if (!flatten) { S.handle = h; S.name = h.name; S.path = ''; S.key = h.name; S.knownModified = (await h.getFile()).lastModified; S.dirty = false; S.lastSave = Date.now(); rememberRecent(); backupInk(); }
+      if (!flatten) { S.handle = h; S.name = h.name; S.path = ''; S.key = h.name; S.knownModified = (await h.getFile()).lastModified; S.dirty = false; S.structChanged = false; S.lastSave = Date.now(); rememberRecent(); backupInk(); }
     } else {
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
       a.download = suggested; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
@@ -928,7 +972,7 @@ async function insertPage(kind) {
     }
     S.bytes = new Uint8Array(await doc.save());
     const recs = S.pages.slice(); recs.splice(idx + 1, 0, newPageRecord([], true));
-    await loadPdf(recs); markDirty();
+    S.structChanged = true; await loadPdf(recs); markDirty();
     requestAnimationFrame(() => scrollToPage(idx + 1));
     toast(kind === 'graph' ? 'Graph-paper page added.' : 'Blank page added.');
   } catch (err) { toast('Could not add a page: ' + err.message, true); }
@@ -946,7 +990,7 @@ async function deleteInsertedPage() {
     const doc = await L.PDFDocument.load(S.bytes, { ignoreEncryption: true, updateMetadata: false });
     doc.removePage(idx); S.bytes = new Uint8Array(await doc.save());
     const recs = S.pages.slice(); recs.splice(idx, 1);
-    await loadPdf(recs); markDirty(); requestAnimationFrame(() => scrollToPage(Math.max(0, idx - 1), false));
+    S.structChanged = true; await loadPdf(recs); markDirty(); requestAnimationFrame(() => scrollToPage(Math.max(0, idx - 1), false));
   } catch (err) { toast('Could not remove the page: ' + err.message, true); }
   finally { busy(false); }
 }
@@ -969,6 +1013,7 @@ async function confirmLeave() {
   const c = await dialog('Save your ink first?', `"${S.name}" has changes that aren't saved yet.`, [['Cancel', 'cancel'], ["Don't save", 'discard'], ['Save', 'save', 'primary']]);
   if (c === 'cancel') return false;
   if (c === 'save') return await save();
+  await clearDraft();
   return true;
 }
 async function openFromHandle(handle, path) {
