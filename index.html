@@ -22,7 +22,7 @@
     -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
   #app{display:flex;flex-direction:column;height:100%}
 
-  /* ---------- lesson tabs (shown when 2 or more lessons are open) ---------- */
+  /* ---------- file tabs (shown when 2 or more files are open) ---------- */
   #tabs{display:none;flex:0 0 auto;align-items:flex-end;gap:2px;padding:5px 8px 0;background:#d3dce6;border-bottom:1px solid #b7c7d6;
     margin-right:calc(var(--dockW) + var(--sbw, 23px));overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
   #tabs.show{display:flex}
@@ -57,7 +57,7 @@
   #lessonBox .lcaret{flex:0 0 auto;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:6px solid #44566b}
   .toolArrow{position:fixed;z-index:31;top:6px;width:27px;height:34px;border:1px solid #b7c7d6;border-radius:9px;background:#f4f7fa;color:#1f2f40;font-size:20px;line-height:1;cursor:pointer;display:none}
   .toolArrow.show{display:block}
-  /* lesson list (drop-down) */
+  /* file list (drop-down) */
   #lessonPop{min-width:360px;max-width:min(560px,94vw)}
   .lrow{display:flex;align-items:center;gap:8px;padding:2px 4px 2px 0;border-radius:10px}
   .lrow:hover{background:#f0f5fb}
@@ -278,7 +278,7 @@
 <div id="dock">
   <div id="dockBody">
     <button class="db" id="fsBtn" title="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
-    <button class="db opens" id="moreBtn" title="Settings — lessons, zoom, autosave and more"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    <button class="db opens" id="moreBtn" title="Settings — files, zoom, autosave and more"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     <button class="db" id="saveBtn" title="Save (Ctrl+S)" disabled><svg viewBox="0 0 24 24"><path d="M5 3h11l4 4v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 1-2z"/><path d="M8 3v5h7V3"/><rect x="7" y="13" width="10" height="6" rx="1"/></svg></button>
     <button class="db keep" id="undoBtn" title="Undo (Ctrl+Z)" disabled><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
     <button class="db" id="redoBtn" title="Redo (Ctrl+Y)" disabled><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
@@ -295,16 +295,16 @@
     <div id="pageLabel">–</div>
     <button class="db" id="nextBtn" title="Next page (Page Down)"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
   </div>
-  <button id="lessonBox" class="opens empty" title="Open lessons"><span class="ldot"></span><span class="lname"></span><span class="lcount"></span><span class="lcaret"></span></button>
+  <button id="lessonBox" class="opens empty" title="Open files"><span class="ldot"></span><span class="lname"></span><span class="lcount"></span><span class="lcaret"></span></button>
 </div>
 <button class="toolArrow" id="toolLeft" title="More tools">‹</button><button class="toolArrow" id="toolRight" title="More tools">›</button>
 <div id="scrim"></div>
 <aside id="drawer">
-  <header><h2>Lessons</h2><button class="closeX" id="drawerClose" title="Close">×</button></header>
+  <header><h2>Files</h2><button class="closeX" id="drawerClose" title="Close">×</button></header>
   <div id="crumbs"></div>
-  <button class="selToggle" id="selToggle" title="Tick several lessons and open them together" style="display:none">Select several</button>
+  <button class="selToggle" id="selToggle" title="Tick several files and open them together" style="display:none">Select several</button>
   <div id="fileList"><div id="fileGrid"></div></div>
-  <div id="selBar"><span id="selCount">Tick the lessons you want</span><button id="selClear">Clear</button><button id="selOpen" class="primary" disabled>Open</button></div>
+  <div id="selBar"><span id="selCount">Tick the files you want</span><button id="selClear">Clear</button><button id="selOpen" class="primary" disabled>Open</button></div>
 </aside>
 
 <div class="pop" id="addPagePop"></div>
@@ -378,7 +378,7 @@ const idb = (() => {
 })();
 
 /* ======================= document state ======================= */
-// Each open lesson is a "doc". S is the one on screen; docs holds every open lesson (one per tab).
+// Each open file is a "doc". S is the one on screen; docs holds every open file (one per tab).
 function newDoc() {
   return { pdf: null, bytes: null, pages: [], pagesEl: null, observer: null,
     handle: null, name: '', path: '', key: '', knownModified: 0, knownSize: -1,
@@ -712,7 +712,7 @@ async function openDocument(rawBytes, meta) {
     return null;
   } finally { busy(false); }
 }
-// Switch the screen to another open lesson; the one being left keeps its scroll place, ink and undo.
+// Switch the screen to another open file; the one being left keeps its scroll place, ink and undo.
 function scrollState() {
   const p = S.pages[S.current]; if (!p) return null;
   return { page: S.current, frac: (viewer.scrollTop - p.el.offsetTop) / Math.max(1, p.el.offsetHeight), left: viewer.scrollLeft };
@@ -734,7 +734,7 @@ function activate(D) {
   document.title = D.name ? D.name.replace(/\.pdf$/i, '') + ' – PDFdraw' : 'PDFdraw';
   renderBanner(); renderTabs(); updateUI();
 }
-// Remove a lesson from the app (no questions asked; closeDoc asks first).
+// Remove a file from the app (no questions asked; closeDoc asks first).
 function discardDoc(D, next) {
   clearTimeout(D.draftTimer);
   try { if (D.observer) D.observer.disconnect(); } catch (e) {}
@@ -792,7 +792,7 @@ function isScrolling() { return performance.now() - lastScrollAt < 140; }
 function onIntersect(entries, D) {
   for (const e of entries) {
     const p = D.pages[+e.target.dataset.index]; if (!p) continue;
-    if (D !== S) { p.visible = false; releasePage(p); continue; }   // lessons in other tabs keep no drawn pages
+    if (D !== S) { p.visible = false; releasePage(p); continue; }   // files in other tabs keep no drawn pages
     p.visible = e.isIntersecting;
   }
   scheduleRenders();
@@ -963,7 +963,7 @@ async function checkDraft() {
   const when = new Date(d.date).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   const changed = d.baseModified && S.knownModified && d.baseModified !== S.knownModified;
   S.draftPending = true;
-  showBanner(`Unsaved ink from ${when} was found for this lesson${changed ? ' (the PDF has been changed since then)' : ''}. Restore it?`, [
+  showBanner(`Unsaved ink from ${when} was found for this file${changed ? ' (the PDF has been changed since then)' : ''}. Restore it?`, [
     ['Restore', async () => { S.draftPending = false; const bytes = d.hasBytes ? await idb.get('pdf:' + dkey) : null; await clearDraft(key); restoreDraft(d, bytes); }, 'primary'],
     ['Discard', async () => { S.draftPending = false; await clearDraft(key); if (S.dirty) writeDraft(); }]
   ]);
@@ -1148,7 +1148,7 @@ const dock = $('#dock');
 function placeDock() {
   document.body.classList.toggle('dock-top', prefs.dockPos === 'top');
   const sb = Math.max(0, viewer.offsetWidth - viewer.clientWidth);
-  dock.style.right = sb + 'px'; document.documentElement.style.setProperty('--sbw', sb + 'px');   // the Lessons panel stops at the toolbar
+  dock.style.right = sb + 'px'; document.documentElement.style.setProperty('--sbw', sb + 'px');   // the Files panel stops at the toolbar
 }
 window.addEventListener('resize', placeDock);
 
@@ -1516,7 +1516,7 @@ window.addEventListener('beforeunload', e => {
   leaveTimer = setTimeout(async () => {
     const still = docs.filter(D => D.dirty);
     if (!still.length || $('#dialog').classList.contains('show')) return;
-    const what = still.length === 1 ? `"${still[0].name}" has ink that isn't saved yet.` : `${still.length} open lessons have ink that isn't saved yet.`;
+    const what = still.length === 1 ? `"${still[0].name}" has ink that isn't saved yet.` : `${still.length} open files have ink that isn't saved yet.`;
     const c = await dialog('Save your ink before closing?', what + ' Save now, then close the tab.', [['Not now', 'no'], [still.length > 1 ? 'Save all' : 'Save', 'save', 'primary']]);
     if (c === 'save') for (const D of still) await save({}, D);
     updateUI();
@@ -1617,7 +1617,7 @@ async function openFromHandle(handle, path) {
     } else toast('Could not open that file: ' + (err.message || err), true);
   }
 }
-// Opens several lessons, each in its own tab, and shows the first one.
+// Opens several files, each in its own tab, and shows the first one.
 async function openMany(list) {
   let first = null;
   for (const it of list) {
@@ -1701,8 +1701,8 @@ function setSelecting(on) {
 }
 function updateSelBar() {
   const n = selected.size;
-  $('#selCount').textContent = n ? `${n} selected` : 'Tick the lessons you want';
-  $('#selOpen').textContent = n ? `Open ${n} lesson${n > 1 ? 's' : ''}` : 'Open'; $('#selOpen').disabled = !n;
+  $('#selCount').textContent = n ? `${n} selected` : 'Tick the files you want';
+  $('#selOpen').textContent = n ? `Open ${n} file${n > 1 ? 's' : ''}` : 'Open'; $('#selOpen').disabled = !n;
 }
 $('#selToggle').onclick = () => setSelecting(!selecting);
 $('#selClear').onclick = () => { selected.clear(); document.querySelectorAll('#fileGrid .row.picked').forEach(r => r.classList.remove('picked')); updateSelBar(); };
@@ -1733,7 +1733,7 @@ async function showLessons() {
   addRow(list, ICON.file, 'Open a single PDF…', openSinglePicker);
   const rec = (await idb.get('recent')) || [];
   if (rec.length) {
-    selBtn.style.display = ''; $('#crumbs').appendChild(selBtn);   // recent lessons can be ticked too
+    selBtn.style.display = ''; $('#crumbs').appendChild(selBtn);   // recent files can be ticked too
     list.insertAdjacentHTML('beforeend', '<h3 class="sub">Recent</h3>');
     rec.forEach(r => addRow(list, ICON.clock, r.name.replace(/\.pdf$/i, ''), () => openFromHandle(r.handle, r.path), false, r.path,
       { key: (r.path ? r.path + '/' : '') + r.name, handle: r.handle, path: r.path, name: r.name }));
@@ -1759,7 +1759,7 @@ async function buildStart() {
     if (saved) big(ICON.folder, 'Open "' + saved.name + '"', 'Your notes folder', () => openSavedFolder(), true);
     const several = () => big(ICON.stack, 'Open multiple files', 'Tick the files you want and open them together in tabs', () => saved ? openSavedFolder({ select: true }) : chooseFolder({ select: true }));
     if (saved) several();
-    big(ICON.folder, saved ? 'Choose a different folder' : 'Choose your notes folder', 'Pick the Google Drive folder that holds your lesson PDFs', () => chooseFolder(), !saved);
+    big(ICON.folder, saved ? 'Choose a different folder' : 'Choose your notes folder', 'Pick the Google Drive folder that holds your PDFs', () => chooseFolder(), !saved);
     if (!saved) several();
   }
   big(ICON.file, 'Open a single PDF', 'Or drag a PDF onto this window', openSinglePicker);
@@ -1856,12 +1856,12 @@ const MORE_ICONS = {
 const moreIco = k => `<svg class="ico" viewBox="0 0 24 24">${MORE_ICONS[k]}</svg>`;
 function openMore(keep) {
   const pop = $('#morePop'); pop.innerHTML = '';
-  popItem(pop, 'Open a lesson…', () => { closePops(); showLessons(); }, false, moreIco('open'));
+  popItem(pop, 'Open a file…', () => { closePops(); showLessons(); }, false, moreIco('open'));
   pop.appendChild(document.createElement('hr'));
   const has = !!S.pdf, cur = S.pages[S.current];
   srow(pop, 'Zoom', [['out', '−', 'Zoom out', !has], ['fit', 'Fit width', 'Fit the page width', !has], ['in', '+', 'Zoom in', !has]], undefined,
     v => setZoom(v === 'fit' ? 1 : v === 'in' ? S.zoom * 1.25 : S.zoom / 1.25), has && S.zoom !== 1 ? Math.round(S.zoom * 100) + '%' : '');
-  srow(pop, 'Full screen on open', [[true, 'On', 'Go full screen when a lesson opens'], [false, 'Off']], !!prefs.autoFull, v => { prefs.autoFull = v === true || v === 'true'; prefs.save(); });
+  srow(pop, 'Full screen on open', [[true, 'On', 'Go full screen when a file opens'], [false, 'Off']], !!prefs.autoFull, v => { prefs.autoFull = v === true || v === 'true'; prefs.save(); });
   srow(pop, 'Autosave', [[0, 'Off'], [1, '1 min'], [3, '3 min'], [5, '5 min']], prefs.autosave, v => { prefs.autosave = +v; prefs.save(); });
   srow(pop, 'Fingers', [['draw', 'Draw', 'Fingers draw'], ['scroll', 'Scroll', 'Fingers scroll; the pen still draws']], prefs.fingers, v => { prefs.fingers = v; prefs.save(); });
   srow(pop, 'Ink smoothing', [['off', 'Off'], ['light', 'Light'], ['more', 'More']], prefs.smooth, v => { prefs.smooth = v; prefs.save(); });
@@ -1878,7 +1878,7 @@ function openMore(keep) {
 }
 
 /* ======================= toolbar wiring ======================= */
-// Tab strip: one tab per open lesson, only shown when two or more are open.
+// Tab strip: one tab per open file, only shown when two or more are open.
 function renderTabs() {
   renderLessonBox();
   const bar = $('#tabs'), show = docs.length >= 2 && prefs.dockPos !== 'top';
@@ -1886,34 +1886,34 @@ function renderTabs() {
   if (!show) return;
   docs.forEach(D => {
     const t = document.createElement('div'); t.className = 'tab' + (D === S ? ' on' : '') + (D.dirty ? ' dirty' : ''); t.title = D.name + (D.path ? ' — ' + D.path : '');
-    t.innerHTML = `<span class="tdot"></span><span class="tname">${esc(D.name.replace(/\.pdf$/i, ''))}</span><button class="tx" title="Close this lesson">×</button>`;
+    t.innerHTML = `<span class="tdot"></span><span class="tname">${esc(D.name.replace(/\.pdf$/i, ''))}</span><button class="tx" title="Close this file">×</button>`;
     t.onclick = e => { if (e.target.closest('.tx')) closeDoc(D); else activate(D); };
     D.tabEl = t; bar.appendChild(t);
   });
-  const plus = document.createElement('button'); plus.className = 'tabplus'; plus.textContent = '+'; plus.title = 'Open another lesson';
+  const plus = document.createElement('button'); plus.className = 'tabplus'; plus.textContent = '+'; plus.title = 'Open another file';
   plus.onclick = () => showLessons(); bar.appendChild(plus);
   const on = bar.querySelector('.tab.on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
-// With the toolbar across the top, open lessons live in a box at its right end with a drop-down list.
+// With the toolbar across the top, open files live in a box at its right end with a drop-down list.
 function renderLessonBox() {
   const b = $('#lessonBox'), has = docs.length > 0 && !!S.name;
   b.classList.toggle('empty', !has); b.classList.toggle('dirty', has && !!S.dirty);
   b.querySelector('.lname').textContent = has ? S.name.replace(/\.pdf$/i, '') : '';
   b.querySelector('.lcount').textContent = docs.length > 1 ? `(${docs.indexOf(S) + 1} of ${docs.length})` : '';
-  b.title = has ? S.name + (docs.length > 1 ? ` — ${docs.length} lessons open` : '') : '';
+  b.title = has ? S.name + (docs.length > 1 ? ` — ${docs.length} files open` : '') : '';
   updateToolArrows();
 }
 function openLessonPop(keep) {
-  const pop = $('#lessonPop'); pop.innerHTML = '<div class="label">Open lessons</div>';
+  const pop = $('#lessonPop'); pop.innerHTML = '<div class="label">Open files</div>';
   docs.forEach(D => {
     const r = document.createElement('div'); r.className = 'lrow' + (D === S ? ' on' : '') + (D.dirty ? ' dirty' : '');
-    r.innerHTML = `<span class="ld" title="Unsaved ink"></span><button class="item"><span class="nm">${esc(D.name.replace(/\.pdf$/i, ''))}</span>${D.path ? `<small>${esc(D.path)}</small>` : ''}</button><button class="lx" title="Close this lesson">×</button>`;
+    r.innerHTML = `<span class="ld" title="Unsaved ink"></span><button class="item"><span class="nm">${esc(D.name.replace(/\.pdf$/i, ''))}</span>${D.path ? `<small>${esc(D.path)}</small>` : ''}</button><button class="lx" title="Close this file">×</button>`;
     r.querySelector('.item').onclick = () => { closePops(); activate(D); };
     r.querySelector('.lx').onclick = async () => { closePops(); await closeDoc(D); if (docs.length) openLessonPop(); };
     pop.appendChild(r);
   });
   pop.appendChild(document.createElement('hr'));
-  popItem(pop, 'Open another lesson…', () => { closePops(); showLessons(); }, false,
+  popItem(pop, 'Open another file…', () => { closePops(); showLessons(); }, false,
     '<svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>');
   openFly(pop, $('#lessonBox'), keep);
   // right-align the list with the box
@@ -1924,7 +1924,7 @@ $('#lessonBox').onclick = () => { if (docs.length) openLessonPop(); };
 // When the tools don't fit across the top, arrows at their ends scroll them.
 function updateToolArrows() {
   const body = $('#dockBody'), L = $('#toolLeft'), R = $('#toolRight');
-  // when space runs out, the lesson box gets narrower first; only then do the tools scroll
+  // when space runs out, the file box gets narrower first; only then do the tools scroll
   const box = $('#lessonBox'), bar = dock.clientWidth;
   if (prefs.dockPos === 'top') {
     if (!box.classList.contains('tight') && body.scrollWidth > body.clientWidth + 2) box.classList.add('tight');
@@ -2015,7 +2015,7 @@ document.addEventListener('keydown', e => {
 
 setTool(prefs.tool); placeDock(); renderTabs(); updateUI(); buildStart(); sizeLaser();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
-Object.defineProperty(window, '__pdfeditor', { get: () => S });   // the lesson on screen, handy for debugging in the console
+Object.defineProperty(window, '__pdfeditor', { get: () => S });   // the file on screen, handy for debugging in the console
 window.__docs = docs;
 </script>
 </body>
