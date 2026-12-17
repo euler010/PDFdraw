@@ -57,6 +57,14 @@
   body.dock-top #dock{top:0;left:0;right:0 !important;bottom:auto;width:auto;height:47px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,max-content) minmax(max-content,1fr);
     align-items:center;column-gap:10px;padding:0 10px;border-left:0;border-bottom:1px solid #b7c7d6}
   body.dock-top #dockBody{grid-column:2;flex-direction:row;height:100%;width:auto;min-width:0;overflow-x:auto;overflow-y:hidden;gap:2px;align-items:center;scroll-behavior:smooth}
+  /* clock: the computer's own time, at the left end of the toolbar (top of it when the toolbar is on a side) */
+  #clock{flex:0 0 auto;display:flex;align-items:baseline;justify-content:center;gap:3px;padding:8px 0 6px;font-variant-numeric:tabular-nums;color:var(--dk);white-space:nowrap;cursor:default;user-select:none}
+  #clock .hm{font-size:14px;font-weight:600}
+  #clock .ap{display:none;font-size:12px;color:#4b5d70}
+  body.dock-top #clock{grid-column:1;grid-row:1;justify-self:start;padding:0 0 0 14px;min-width:0;overflow:hidden}
+  body.dock-top #clock .hm{font-size:17px}
+  body.dock-top #clock .ap{display:inline}
+  body.phone #clock{display:none}
   #lessonBox{display:none}
   body.dock-top #lessonBox{grid-column:3;justify-self:end;display:flex;align-items:center;gap:8px;max-width:310px;min-width:135px;height:34px;padding:0 9px 0 11px;
     border:1px solid #b7c7d6;border-radius:9px;background:#fff;font:inherit;font-size:13px;color:#1f2f40;cursor:pointer}
@@ -354,6 +362,7 @@
 </div>
 
 <div id="dock">
+  <div id="clock" title=""><span class="hm"></span><span class="ap"></span></div>
   <div id="dockBody">
     <button class="db" id="fsBtn" title="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     <button class="db opens" id="moreBtn" title="Menu — open a file, save a copy, clear ink and settings"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
@@ -1285,6 +1294,14 @@ function dockPos() {
   if (!PHONE) return prefs.dockPos;
   return innerWidth > innerHeight && innerHeight < 500 ? (prefs.dockPos === 'left' ? 'left' : 'right') : 'top';
 }
+function tickClock() {   // uses the computer's clock (school computers keep it in sync with internet time)
+  const now = new Date(), h = now.getHours(), m = now.getMinutes();
+  $('#clock .hm').textContent = ((h + 11) % 12 + 1) + ':' + String(m).padStart(2, '0');
+  $('#clock .ap').textContent = h < 12 ? 'AM' : 'PM';
+  $('#clock').title = now.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+  clearTimeout(tickClock.t); tickClock.t = setTimeout(tickClock, 60000 - (now.getSeconds() * 1000 + now.getMilliseconds()) + 50);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) tickClock(); });   // catch up after the laptop sleeps
 function measureScreen() {
   const w = innerWidth, h = innerHeight;
   PHONE = w < 760 || (w > h && h < 500);
@@ -2188,7 +2205,7 @@ document.addEventListener('keydown', e => {
   if (map[k]) setTool(map[k]);
 });
 
-setTool(prefs.tool); placeDock(); lastLayoutKey = UI + '|' + PHONE + '|' + dockPos(); renderTabs(); updateUI(); buildStart(); sizeLaser();
+tickClock(); setTool(prefs.tool); placeDock(); lastLayoutKey = UI + '|' + PHONE + '|' + dockPos(); renderTabs(); updateUI(); buildStart(); sizeLaser();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 Object.defineProperty(window, '__pdfeditor', { get: () => S });   // the file on screen, handy for debugging in the console
 window.__docs = docs;
