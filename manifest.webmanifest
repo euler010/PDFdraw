@@ -1,7 +1,7 @@
 {
   "name": "PDFdraw",
   "short_name": "PDFdraw",
-  "description": "Write on lesson PDFs and save the ink back into the same file.",
+  "description": "Write on PDFs and save the ink back into the same file.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
