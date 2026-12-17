@@ -425,7 +425,7 @@ const viewer = $('#viewer');
 
 /* ======================= settings ======================= */
 const prefs = (() => {
-  const defaults = { ver: 3, smooth: 'light', eraser: 18, dockPos: 'top', autosave: 1, fingers: 'draw', tool: 'pen', dock: { side: 'right', x: 34, y: null, collapsed: false }, autoFull: true,
+  const defaults = { ver: 3, smooth: 'light', eraser: 18, dockPos: 'top', autosave: 1, fingers: 'draw', tool: 'cal', lastDraw: 'cal', dock: { side: 'right', x: 34, y: null, collapsed: false }, autoFull: true,
     pen: { color: '#111111', width: 2 }, hl: { color: '#ffe600', width: 16 } };
   let v = {};
   try { v = JSON.parse(localStorage.getItem('pdfeditor.prefs') || '{}'); } catch (e) {}
@@ -1166,7 +1166,7 @@ async function redo() {
 let tool = prefs.tool;
 const DRAW_TOOLS = ['pen', 'cal', 'hl', 'line', 'arrow'], POINT_TOOLS = ['hand', 'laser'];
 // the drawing and pointer buttons come back showing whichever tool was used last, even if the eraser was picked after it
-let lastDraw = DRAW_TOOLS.includes(tool) ? tool : DRAW_TOOLS.includes(prefs.lastDraw) ? prefs.lastDraw : 'pen';
+let lastDraw = DRAW_TOOLS.includes(tool) ? tool : DRAW_TOOLS.includes(prefs.lastDraw) ? prefs.lastDraw : 'cal';
 let lastPoint = POINT_TOOLS.includes(tool) ? tool : POINT_TOOLS.includes(prefs.lastPoint) ? prefs.lastPoint : 'hand';
 const isInkTool = t => DRAW_TOOLS.includes(t) || t === 'shape';
 const SHAPES = ['circle', 'ellipse', 'square', 'rect', 'triangle', 'right'];
