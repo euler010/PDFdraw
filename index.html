@@ -15,7 +15,7 @@
     --bar:#1f2a37; --bar2:#2b3747; --barText:#e8edf3; --muted:#9fb0c3;
     --accent:#447cb5; --menuAccent:#0a2472; --menuOn:#ffffff; --accentSoft:rgba(68,124,181,.22);
     --bg:#5b6573; --danger:#e5484d; --ok:#30a46c;
-    --btn:58px; --dockW:47px;
+    --btn:58px; --ui:1; --dockW:calc(47px * var(--ui)); --dockH:calc(47px * var(--ui)); --pad:16px;
   }
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:#111;
@@ -42,16 +42,18 @@
   body.dock-top{--dockW:0px}
   body.dock-left #dock{left:0;right:auto !important;border-left:0;border-right:1px solid #b7c7d6}
   body.dock-left #tabs{margin-left:var(--dockW);margin-right:var(--sbw, 23px)}
-  body.dock-left .pages{padding:16px 16px 16px calc(16px + var(--dockW))}
+  body.dock-left .pages{padding:var(--pad) var(--pad) var(--pad) calc(var(--pad) + var(--dockW))}
   body.dock-left #start{left:var(--dockW);right:0}
-  #start.over{background:var(--bg);z-index:20}
+  #start.over{background:var(--bg);z-index:20;position:fixed;top:0;bottom:0;left:0;right:calc(var(--dockW) + var(--sbw, 0px))}   /* stays put however far the file is scrolled */
+  body.dock-top #start.over{top:var(--dockH);right:0}
+  body.dock-left #start.over{left:var(--dockW);right:0}
   .card{position:relative}
   #startBack{display:none;position:absolute;top:18px;right:18px;border:1px solid #d6dde6;background:#f7f9fb;border-radius:9px;padding:7px 12px;font:inherit;font-size:15px;color:#33465b;cursor:pointer}
   #startBack:hover{background:#edf1f5}
   #start.over #startBack{display:block}
   body.dock-left #drawer{left:var(--dockW);right:var(--sbw, 23px);transform:translateX(calc(-100% - var(--dockW) - 20px))}
   body.dock-left #drawer.show,body.dock-left #drawer.open{transform:none}
-  body.dock-top #app{padding-top:47px}
+  body.dock-top #app{padding-top:var(--dockH)}
   body.dock-top #dock{top:0;left:0;right:0 !important;bottom:auto;width:auto;height:47px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,max-content) minmax(max-content,1fr);
     align-items:center;column-gap:10px;padding:0 10px;border-left:0;border-bottom:1px solid #b7c7d6}
   body.dock-top #dockBody{grid-column:2;flex-direction:row;height:100%;width:auto;min-width:0;overflow-x:auto;overflow-y:hidden;gap:2px;align-items:center;scroll-behavior:smooth}
@@ -69,7 +71,7 @@
   .toolArrow{position:fixed;z-index:31;top:6px;width:27px;height:34px;border:1px solid #b7c7d6;border-radius:9px;background:#f4f7fa;color:#1f2f40;font-size:20px;line-height:1;cursor:pointer;display:none}
   .toolArrow.show{display:block}
   /* file list (drop-down) */
-  #lessonPop{min-width:360px;max-width:min(560px,94vw)}
+  #lessonPop{min-width:min(360px,calc(94vw / var(--ui)));max-width:min(560px,calc(94vw / var(--ui)))}
   .lrow{display:flex;align-items:center;gap:8px;padding:2px 4px 2px 0;border-radius:10px}
   .lrow:hover{background:#f0f5fb}
   #lessonPop .lrow .item{flex:1 1 auto;min-width:0;padding:9px 12px;display:block;text-align:left}
@@ -85,7 +87,7 @@
   body.dock-top #pageLabel{padding:0 6px}
 
   /* ---------- floating dock ---------- */
-  #dock{--dk:#1f2f40;--dkHover:#c6d5e3;position:fixed;z-index:30;top:0;bottom:0;right:0;width:var(--dockW);background:#dce6f0;color:var(--dk);
+  #dock{--dk:#1f2f40;--dkHover:#c6d5e3;position:fixed;z-index:30;top:0;bottom:0;right:0;width:47px;background:#dce6f0;color:var(--dk);
     border-left:1px solid #b7c7d6;display:flex;flex-direction:column;align-items:center;padding:4px 0;touch-action:none}
   #dockBody{display:flex;flex-direction:column;align-items:center;gap:1px;flex:1 1 auto;width:100%;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
   #dockBody::-webkit-scrollbar{display:none}
@@ -111,12 +113,12 @@
     cursor:pointer;font:inherit;font-size:12px;color:#334}
   .fly-tool svg{width:26px;height:26px;stroke:#223;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   .fly-tool.on{background:var(--menuAccent);color:var(--menuOn)} .fly-tool.on svg{stroke:var(--menuOn)}
-  .swgrid{display:grid;grid-template-columns:repeat(5,32px);gap:8px;padding:6px 10px 8px}
-  .sw{width:32px;height:32px;border-radius:4px;border:0;padding:0;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(0,0,0,.2)}
+  .swgrid{display:grid;grid-template-columns:repeat(5,var(--sw,32px));gap:8px;padding:6px 10px 8px}
+  .sw{width:var(--sw,32px);height:var(--sw,32px);border-radius:4px;border:0;padding:0;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(0,0,0,.2)}
   .sw.on{box-shadow:0 0 0 2px #fff,0 0 0 5px var(--menuAccent)}
   .wrow{display:flex;gap:6px;padding:4px 8px 8px}
   /* color menu: the thickness row is exactly as wide as the 5 color squares, with equal margins both sides */
-  #colorPop{min-width:0;width:calc(5 * 32px + 4 * 8px + 2 * 10px + 2 * 8px)}
+  #colorPop{min-width:0;width:calc(5 * var(--sw,32px) + 4 * 8px + 2 * 10px + 2 * 8px)}
   #colorPop .label{padding-left:10px;padding-right:10px}
   #colorPop .wrow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:4px 10px 8px}
   #colorPop .wb{width:auto;height:44px}
@@ -138,7 +140,7 @@
   #viewer::-webkit-scrollbar-thumb:hover{background:#8a9bb0}
   #viewer::-webkit-scrollbar-thumb:active{background:#6f8399}
   #viewer::-webkit-scrollbar-corner{background:#eef2f6}
-  .pages{display:flex;flex-direction:column;align-items:center;gap:16px;padding:16px calc(16px + var(--dockW)) 16px 16px;min-width:min-content}
+  .pages{display:flex;flex-direction:column;align-items:center;gap:var(--pad);padding:var(--pad) calc(var(--pad) + var(--dockW)) var(--pad) var(--pad);min-width:min-content}
   .page{position:relative;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.35);flex:0 0 auto}
   .page canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
   .page canvas.ink, .page canvas.hlink, #live{pointer-events:none}
@@ -224,7 +226,7 @@
   #scrim.show{display:block}
 
   /* ---------- popovers / dialogs / toasts ---------- */
-  .pop{position:fixed;z-index:50;background:#fff;border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.35);padding:8px;min-width:280px;max-width:min(440px,94vw);display:none;max-height:calc(100vh - 16px);overflow:auto}
+  .pop{position:fixed;z-index:50;background:#fff;border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.35);padding:8px;min-width:280px;max-width:min(440px,calc(94vw / var(--ui)));display:none;max-height:calc((100vh - 16px) / var(--ui));overflow:auto}
   .pop.show{display:block}
   .pop .item{display:flex;align-items:center;gap:10px;width:100%;padding:13px 14px;border:0;background:transparent;border-radius:10px;font:inherit;font-size:17px;cursor:pointer;text-align:left;color:#111}
   .pop .item:hover{background:#f0f5fb}
@@ -273,6 +275,61 @@
   #busy div{background:#1f2a37;padding:18px 26px;border-radius:14px}
   #drop{position:fixed;inset:0;border:6px dashed var(--accent);background:rgba(68,124,181,.12);z-index:80;display:none;align-items:center;justify-content:center;font-size:28px;color:#fff;pointer-events:none}
   #drop.show{display:flex}
+
+  /* ======================= any screen size =======================
+     Laptops and desktops: exactly as designed. Larger windows (SmartBoard, 4K): the toolbar and every menu grow with
+     the window (--ui, reference 1600 × 900, never below 1). The pages always fill the window at any size.
+     Phones (narrow, or short in landscape): 44 px touch targets, a few essential tools always shown, the rest behind ⋯. */
+  #dock,.toolArrow,.pop,#dialog .box,#toast,#banner,#tray{zoom:var(--ui)}
+  #drawer > *{zoom:var(--ui)}
+  #start .card{padding:calc(32px * var(--ui))}
+  #start .card > *{zoom:var(--ui)}
+  /* panels that scroll get dark scroll bars */
+  .pop,#fileList,#drawer,.card,#tray{scrollbar-width:thin;scrollbar-color:#59636f #2a313b}
+  .pop::-webkit-scrollbar,#fileList::-webkit-scrollbar,.card::-webkit-scrollbar{width:10px;height:10px}
+  .pop::-webkit-scrollbar-track,#fileList::-webkit-scrollbar-track,.card::-webkit-scrollbar-track{background:#2a313b;border-radius:6px}
+  .pop::-webkit-scrollbar-thumb,#fileList::-webkit-scrollbar-thumb,.card::-webkit-scrollbar-thumb{background:#59636f;border-radius:6px}
+  #trayBtn{display:none}
+  #tray{display:none}
+  body.phone{--pad:6px}
+  body.phone:not(.dock-top){--dockW:52px}
+  body.phone.dock-top{--dockH:52px}
+  body.phone:not(.dock-top) #dock{width:52px}
+  body.phone.dock-top #dock{height:52px;padding:0 4px;column-gap:0;grid-template-columns:minmax(0,1fr) max-content minmax(0,1fr)}
+  body.phone .db{width:44px;height:44px}
+  body.phone .db svg{width:24px;height:24px}
+  body.phone #dockBody .dsep,body.phone #lessonBox{display:none}
+  body.phone #trayBtn{display:flex}
+  body.phone.tray-open #trayBtn{background:#fff;box-shadow:inset 0 0 0 2px var(--accent)}
+  body.phone.tray-open #tray{display:grid}
+  #tray{position:fixed;z-index:29;background:#dce6f0;gap:2px;padding:4px;box-shadow:0 6px 18px rgba(0,0,0,.25);align-items:center;justify-items:center}
+  body.phone.dock-top #tray{top:52px;left:0;right:0;grid-template-columns:repeat(auto-fill,46px);justify-content:center;border-bottom:1px solid #b7c7d6}
+  body.phone:not(.dock-top) #tray{top:0;bottom:0;right:calc(var(--dockW) + var(--sbw,0px));grid-auto-flow:column;grid-template-rows:repeat(auto-fill,46px);align-content:center;border-left:1px solid #b7c7d6}
+  body.phone.dock-left #tray{right:auto;left:var(--dockW)}
+  #tray #pageLabel{font-size:13px;min-width:44px}
+  /* phone menus: one setting per block, big targets */
+  body.phone{--sw:40px}
+  body.phone .pop{max-width:calc(100vw - 16px)}
+  body.phone.dock-top .pop{max-height:calc(100vh - 68px)}
+  body.phone #morePop{width:min(420px,calc(100vw - 16px))}
+  body.phone #morePop .srow{flex-wrap:wrap;gap:4px;padding:6px 4px}
+  body.phone #morePop .srow .cseg{flex:1 1 100%}
+  body.phone #morePop .cseg button{height:44px;flex:1}
+  body.phone #morePop .item,body.phone .pop .item{min-height:46px}
+  body.phone .pop .seg button{min-height:44px}
+  body.phone #morePop .keys{display:none}
+  body.phone #colorPop .wb{height:46px}
+  /* phone start screen, file list and dialogs */
+  body.phone #start{padding:10px}
+  body.phone #start .card{width:100%;min-width:0;padding:18px}
+  body.phone #startButtons{grid-template-columns:1fr}
+  body.phone .big{min-height:50px}
+  body.phone #recentWrap .row{min-height:44px}
+  body.phone #fileList .row{height:44px}
+  body.phone #drawer{left:0 !important;right:0 !important}
+  body.phone .closeX{min-width:44px;min-height:44px}
+  body.phone #dialog .btns button{min-height:46px}
+  body.phone input[type=checkbox]{width:24px;height:24px}
 </style>
 </head>
 <body>
@@ -312,10 +369,12 @@
     <button class="db" id="prevBtn" title="Previous page (Page Up)"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
     <div id="pageLabel">–</div>
     <button class="db" id="nextBtn" title="Next page (Page Down)"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+    <button class="db" id="trayBtn" title="More tools"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/></svg></button>
   </div>
   <button id="lessonBox" class="opens empty" title="Open files"><span class="ldot"></span><span class="lname"></span><span class="lcount"></span><span class="lcaret"></span></button>
 </div>
 <button class="toolArrow" id="toolLeft" title="More tools">‹</button><button class="toolArrow" id="toolRight" title="More tools">›</button>
+<div id="tray"></div>
 <div id="scrim"></div>
 <aside id="drawer">
   <header><h2>Files</h2><button class="closeX" id="drawerClose" title="Close">×</button></header>
@@ -832,7 +891,8 @@ async function findOpen(handle) {
 /* ======================= layout & rendering ======================= */
 function layout() {
   if (!S.pages.length) return;
-  const avail = Math.max(240, viewer.clientWidth - 32 - (prefs.dockPos === 'top' ? 0 : dock.offsetWidth));
+  const pad = PHONE ? 6 : 16, side = dockPos() === 'top' ? 0 : dock.getBoundingClientRect().width;
+  const avail = Math.max(200, viewer.clientWidth - 2 * pad - side);
   const target = avail * S.zoom;
   S.layoutGen++;
   for (const p of S.pages) {
@@ -1214,13 +1274,45 @@ function openColorPop(keep) {
 
 /* ---------- the toolbar sits between the page and the scrollbar ---------- */
 const dock = $('#dock');
-function placeDock() {
-  document.body.classList.toggle('dock-top', prefs.dockPos === 'top');
-  document.body.classList.toggle('dock-left', prefs.dockPos === 'left');
-  const sb = Math.max(0, viewer.offsetWidth - viewer.clientWidth);
-  dock.style.right = prefs.dockPos === 'left' ? '' : sb + 'px'; document.documentElement.style.setProperty('--sbw', sb + 'px');   // the Files panel stops at the toolbar
+/* ---------- screen size ----------
+   UI: how much the toolbar and menus are enlarged (1 on laptops; window ÷ 1600 × 900 on bigger screens).
+   PHONE: narrow screens, or short landscape ones. There the toolbar goes across the top in portrait and down the
+   side in landscape (the saved choice is kept for bigger screens), and the less-used tools move behind ⋯. */
+let UI = 1, PHONE = false;
+const TRAY_IDS = ['fsBtn', 'redoBtn', 'shapeBtn', 'addPageBtn', 'prevBtn', 'pageLabel', 'nextBtn'];
+function dockPos() {
+  if (!PHONE) return prefs.dockPos;
+  return innerWidth > innerHeight && innerHeight < 500 ? (prefs.dockPos === 'left' ? 'left' : 'right') : 'top';
 }
-window.addEventListener('resize', placeDock);
+function measureScreen() {
+  const w = innerWidth, h = innerHeight;
+  PHONE = w < 760 || (w > h && h < 500);
+  UI = PHONE ? 1 : Math.max(1, Math.min(w / 1600, h / 900));
+  document.documentElement.style.setProperty('--ui', UI.toFixed(4));
+  document.body.classList.toggle('phone', PHONE);
+  const tray = $('#tray');
+  for (const id of TRAY_IDS) {   // move the extra tools into the ⋯ tray on phones, and back again
+    const el = $('#' + id);
+    if (PHONE && el.parentNode !== tray) { if (!el._home) { el._home = document.createComment(id); el.parentNode.insertBefore(el._home, el); } tray.appendChild(el); }
+    else if (!PHONE && el._home && el.parentNode === tray) el._home.parentNode.insertBefore(el, el._home.nextSibling);
+  }
+  if (!PHONE) document.body.classList.remove('tray-open');
+}
+function placeDock() {
+  measureScreen();
+  const pos = dockPos();
+  document.body.classList.toggle('dock-top', pos === 'top');
+  document.body.classList.toggle('dock-left', pos === 'left');
+  const sb = Math.max(0, viewer.offsetWidth - viewer.clientWidth);
+  dock.style.right = pos === 'left' ? '' : (sb / UI) + 'px'; document.documentElement.style.setProperty('--sbw', sb + 'px');   // the Files panel stops at the toolbar
+}
+let lastLayoutKey = '';
+window.addEventListener('resize', () => {
+  placeDock();
+  const key = UI + '|' + PHONE + '|' + dockPos();   // a change of toolbar size or position changes the room for the pages
+  if (key !== lastLayoutKey) { lastLayoutKey = key; closePops(); if (S.pdf) applyDockPos(); else renderTabs(); }
+});
+$('#trayBtn').onclick = () => { closePops(); document.body.classList.toggle('tray-open'); };
 
 const touches = new Map(); let gesture = null; let active = null;
 const live = $('#live'); let liveRaf = 0;
@@ -1256,6 +1348,7 @@ function snapEnd(x1, y1, x2, y2) {
 }
 
 viewer.addEventListener('pointerdown', e => {
+  if (PHONE && !e.target.closest('#start')) document.body.classList.remove('tray-open');   // the ⋯ tray tucks away when you go back to the page
   showRing(e);
   if (!S.pdf || e.target.closest('#banner') || e.target.closest('#start')) return;   // the main menu can sit over an open file
   closePops();
@@ -1875,9 +1968,10 @@ if ('launchQueue' in window) window.launchQueue.setConsumer(params => { if (para
 function openFly(pop, btn, keepIfOpen) {
   if (pop.classList.contains('show') && pop._btn === btn && !keepIfOpen) { closePops(); return; }
   closePops(); pop._btn = btn; pop.classList.add('show');
-  const r = btn.getBoundingClientRect(), d = dock.getBoundingClientRect(), pr = pop.getBoundingClientRect();
+  const holder = btn.closest('#tray') || dock;
+  const r = btn.getBoundingClientRect(), d = holder.getBoundingClientRect(), pr = pop.getBoundingClientRect();
   let left, top;
-  if (prefs.dockPos === 'top') {   // toolbar across the top: open below the button
+  if (dockPos() === 'top') {   // toolbar across the top: open below the button (or below the ⋯ tray)
     left = r.left + r.width / 2 - pr.width / 2; top = d.bottom + 8;
   } else {
     left = d.left + d.width / 2 > window.innerWidth / 2 ? d.left - pr.width - 10 : d.right + 10;
@@ -1885,7 +1979,7 @@ function openFly(pop, btn, keepIfOpen) {
   }
   left = Math.max(8, Math.min(window.innerWidth - pr.width - 8, left));
   top = Math.max(8, Math.min(window.innerHeight - pr.height - 8, top));
-  pop.style.left = left + 'px'; pop.style.top = top + 'px';
+  pop.style.left = (left / UI) + 'px'; pop.style.top = (top / UI) + 'px';   // menus are zoomed by UI, so their own px are UI times larger
   btn.classList.add('open');
 }
 function applyDockPos() {
@@ -1961,7 +2055,7 @@ function openMore(keep) {
 // Tab strip: one tab per open file, only shown when two or more are open.
 function renderTabs() {
   renderLessonBox();
-  const bar = $('#tabs'), show = docs.length >= 2 && prefs.dockPos !== 'top';
+  const bar = $('#tabs'), show = docs.length >= 2 && dockPos() !== 'top';
   bar.classList.toggle('show', show); bar.innerHTML = '';
   if (!show) return;
   docs.forEach(D => {
@@ -1998,7 +2092,7 @@ function openLessonPop(keep) {
   openFly(pop, $('#lessonBox'), keep);
   // right-align the list with the box
   const b = $('#lessonBox').getBoundingClientRect(), pr = pop.getBoundingClientRect();
-  pop.style.left = Math.max(8, Math.min(window.innerWidth - pr.width - 8, b.right - pr.width)) + 'px';
+  pop.style.left = Math.max(8, Math.min(window.innerWidth - pr.width - 8, b.right - pr.width)) / UI + 'px';
 }
 $('#lessonBox').onclick = () => { if (docs.length) openLessonPop(); };
 // When the tools don't fit across the top, arrows at their ends scroll them.
@@ -2006,14 +2100,14 @@ function updateToolArrows() {
   const body = $('#dockBody'), L = $('#toolLeft'), R = $('#toolRight');
   // when space runs out, the file box gets narrower first; only then do the tools scroll
   const box = $('#lessonBox'), bar = dock.clientWidth;
-  if (prefs.dockPos === 'top') {
+  if (dockPos() === 'top') {
     if (!box.classList.contains('tight') && body.scrollWidth > body.clientWidth + 2) box.classList.add('tight');
     else if (box.classList.contains('tight') && bar > body.scrollWidth + 310 + 60) box.classList.remove('tight');
   }
-  const on = prefs.dockPos === 'top' && body.scrollWidth > body.clientWidth + 2;
+  const on = dockPos() === 'top' && body.scrollWidth > body.clientWidth + 2;
   if (!on) { L.classList.remove('show'); R.classList.remove('show'); return; }
   const r = body.getBoundingClientRect();
-  L.style.left = (r.left - 2) + 'px'; R.style.left = (r.right - 25) + 'px';
+  L.style.left = (r.left - 2) / UI + 'px'; R.style.left = (r.right - 25 * UI) / UI + 'px';
   L.classList.toggle('show', body.scrollLeft > 2);
   R.classList.toggle('show', body.scrollLeft + body.clientWidth < body.scrollWidth - 2);
 }
@@ -2093,7 +2187,7 @@ document.addEventListener('keydown', e => {
   if (map[k]) setTool(map[k]);
 });
 
-setTool(prefs.tool); placeDock(); renderTabs(); updateUI(); buildStart(); sizeLaser();
+setTool(prefs.tool); placeDock(); lastLayoutKey = UI + '|' + PHONE + '|' + dockPos(); renderTabs(); updateUI(); buildStart(); sizeLaser();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 Object.defineProperty(window, '__pdfeditor', { get: () => S });   // the file on screen, handy for debugging in the console
 window.__docs = docs;
