@@ -550,23 +550,25 @@ function pdfPathOps(p, straight) {
 /* ---------- calligraphy pen ----------
    A broad, flat nib held at 45° (rising to the right on the page): strokes along the nib come out thin,
    strokes across it come out broad. The ink is the area the nib sweeps, filled, plus a hairline along the path
-   so thin parts never vanish. The nib is 1.68× the pen thickness wide and the hairline 0.5× (Medium: 3.36 pt and 1 pt). */
+   so thin parts never vanish. The nib is 1.68× the pen thickness wide and 0.5× thick (Medium: 3.36 pt and 1 pt). */
 const CAL_ANGLE = Math.PI / 4;
 function calNib(s) { const h = s.width * 0.84; return { hx: h * Math.cos(CAL_ANGLE), hy: h * Math.sin(CAL_ANGLE), thin: s.width * 0.5 }; }
-function inkReach(s) { return s.tool === 'cal' ? s.width * 0.84 + 0.5 : s.width / 2; }   // how far ink can reach from the drawn path
-function calQuads(p, s) {   // one parallelogram per segment, all wound the same way so overlapping pieces join up
-  const { hx, hy } = calNib(s), q = [];
-  for (let i = 0; i + 3 < p.length; i += 2) {
-    const ax = p[i], ay = p[i + 1], bx = p[i + 2], by = p[i + 3];
-    if (ax === bx && ay === by) continue;
-    const quad = [ax - hx, ay - hy, bx - hx, by - hy, bx + hx, by + hy, ax + hx, ay + hy];
-    if ((bx - ax) * hy - (by - ay) * hx < 0) q.push([quad[6], quad[7], quad[4], quad[5], quad[2], quad[3], quad[0], quad[1]]); else q.push(quad);
-  }
-  return q;
-}
-function calEnds(p, s) {   // the flat nib mark at both ends of each piece
-  const { hx, hy } = calNib(s), n = p.length;
-  return [[p[0] - hx, p[1] - hy, p[0] + hx, p[1] + hy], [p[n - 2] - hx, p[n - 1] - hy, p[n - 2] + hx, p[n - 1] + hy]];
+function inkReach(s) { return s.tool === 'cal' ? s.width * 1.1 + 0.5 : s.width / 2; }   // how far ink can reach from the drawn path
+function calQuads(p, s) {   // the area a flat rectangular nib sweeps: for each segment, the convex hull of the nib at both ends
+  const { hx, hy, thin } = calNib(s), mx = -Math.sin(CAL_ANGLE) * thin / 2, my = Math.cos(CAL_ANGLE) * thin / 2;
+  const nibAt = (x, y) => [[x - hx - mx, y - hy - my], [x + hx - mx, y + hy - my], [x + hx + mx, y + hy + my], [x - hx + mx, y - hy + my]];
+  const hull = pts => {   // monotone chain, always counter-clockwise, so overlapping pieces join up when filled together
+    pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+    const lo = [], up = [];
+    for (const q of pts) { while (lo.length >= 2 && cross(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+    for (let i = pts.length - 1; i >= 0; i--) { const q = pts[i]; while (up.length >= 2 && cross(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
+    return lo.slice(0, -1).concat(up.slice(0, -1)).flat();
+  };
+  const out = [];
+  if (p.length < 4) { if (p.length >= 2) out.push(hull(nibAt(p[0], p[1]))); return out; }
+  for (let i = 0; i + 3 < p.length; i += 2) out.push(hull(nibAt(p[i], p[i + 1]).concat(nibAt(p[i + 2], p[i + 3]))));
+  return out;
 }
 function drawStroke(ctx, s) {
   ctx.save(); ctx.globalAlpha = s.opacity; ctx.strokeStyle = s.color; ctx.lineWidth = s.width;
@@ -575,11 +577,8 @@ function drawStroke(ctx, s) {
     ctx.fillStyle = s.color; ctx.lineWidth = calNib(s).thin;
     for (const p of s.paths) {
       ctx.beginPath();
-      for (const q of calQuads(p, s)) { ctx.moveTo(q[0], q[1]); ctx.lineTo(q[2], q[3]); ctx.lineTo(q[4], q[5]); ctx.lineTo(q[6], q[7]); ctx.closePath(); }
-      ctx.fill('nonzero');
-      ctx.beginPath(); tracePath(ctx, p, false);
-      for (const e of calEnds(p, s)) { ctx.moveTo(e[0], e[1]); ctx.lineTo(e[2], e[3]); }
-      ctx.stroke();
+      for (const q of calQuads(p, s)) { ctx.moveTo(q[0], q[1]); for (let k = 2; k < q.length; k += 2) ctx.lineTo(q[k], q[k + 1]); ctx.closePath(); }
+      ctx.fill('nonzero');   // the nib has real thickness, so the ends are clean and flat, with nothing sticking out
     }
   } else for (const p of s.paths) { ctx.beginPath(); tracePath(ctx, p, s.straight); ctx.stroke(); }
   ctx.restore();
@@ -733,11 +732,10 @@ function appearance(doc, s) {
   const [r, g, bl] = hexToRgb01(s.color);
   let c;
   if (s.tool === 'cal') {
-    c = `q /GS0 gs ${fmt(r)} ${fmt(g)} ${fmt(bl)} RG ${fmt(r)} ${fmt(g)} ${fmt(bl)} rg ${fmt(calNib(s).thin)} w 1 J 1 j\n`;
+    c = `q /GS0 gs ${fmt(r)} ${fmt(g)} ${fmt(bl)} RG ${fmt(r)} ${fmt(g)} ${fmt(bl)} rg ${fmt(calNib(s).thin)} w 0 J 1 j\n`;
     for (const p of s.paths) {
       const qs = calQuads(p, s);
-      if (qs.length) c += qs.map(q => `${fmt(q[0])} ${fmt(q[1])} m ${fmt(q[2])} ${fmt(q[3])} l ${fmt(q[4])} ${fmt(q[5])} l ${fmt(q[6])} ${fmt(q[7])} l h`).join(' ') + ' f\n';
-      c += pdfPathOps(p, false) + ' ' + calEnds(p, s).map(e => `${fmt(e[0])} ${fmt(e[1])} m ${fmt(e[2])} ${fmt(e[3])} l`).join(' ') + ' S\n';
+      if (qs.length) c += qs.map(q => { let o = `${fmt(q[0])} ${fmt(q[1])} m`; for (let k = 2; k < q.length; k += 2) o += ` ${fmt(q[k])} ${fmt(q[k + 1])} l`; return o + ' h'; }).join(' ') + ' f\n';
     }
   } else {
     c = `q /GS0 gs ${fmt(r)} ${fmt(g)} ${fmt(bl)} RG ${fmt(s.width)} w 1 J 1 j\n`;
