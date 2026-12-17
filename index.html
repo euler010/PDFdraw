@@ -1164,7 +1164,7 @@ async function redo() {
 
 /* ======================= tools & input ======================= */
 let tool = prefs.tool;
-const DRAW_TOOLS = ['pen', 'cal', 'hl', 'line', 'arrow'], POINT_TOOLS = ['hand', 'laser'];
+const DRAW_TOOLS = ['cal', 'pen', 'hl', 'line', 'arrow'], POINT_TOOLS = ['hand', 'laser'];
 // the drawing and pointer buttons come back showing whichever tool was used last, even if the eraser was picked after it
 let lastDraw = DRAW_TOOLS.includes(tool) ? tool : DRAW_TOOLS.includes(prefs.lastDraw) ? prefs.lastDraw : 'cal';
 let lastPoint = POINT_TOOLS.includes(tool) ? tool : POINT_TOOLS.includes(prefs.lastPoint) ? prefs.lastPoint : 'hand';
