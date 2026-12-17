@@ -65,6 +65,8 @@
   body.dock-top #clock .hm{font-size:17px}
   body.dock-top #clock .ap{display:inline}
   body.phone #clock{display:none}
+  #datePop{min-width:0;padding:10px 16px;font-size:16px;white-space:nowrap;color:#1f2328}
+  #datePop .yr{color:#6b7785}
   #lessonBox{display:none}
   body.dock-top #lessonBox{grid-column:3;justify-self:end;display:flex;align-items:center;gap:8px;max-width:310px;min-width:135px;height:34px;padding:0 9px 0 11px;
     border:1px solid #b7c7d6;border-radius:9px;background:#fff;font:inherit;font-size:13px;color:#1f2f40;cursor:pointer}
@@ -362,7 +364,7 @@
 </div>
 
 <div id="dock">
-  <div id="clock" title=""><span class="hm"></span><span class="ap"></span></div>
+  <div id="clock" class="opens" title=""><span class="hm"></span><span class="ap"></span></div>
   <div id="dockBody">
     <button class="db" id="fsBtn" title="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     <button class="db opens" id="moreBtn" title="Menu — open a file, save a copy, clear ink and settings"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
@@ -399,6 +401,7 @@
 <div class="pop" id="addPagePop"></div>
 <div class="pop" id="drawPop"></div>
 <div class="pop" id="colorPop"></div>
+<div class="pop" id="datePop"></div>
 <div class="pop" id="pointPop"></div>
 <div class="pop" id="shapePop"></div>
 <div class="pop" id="eraserPop"></div>
@@ -1301,7 +1304,13 @@ function tickClock() {   // uses the computer's clock (school computers keep it 
   $('#clock').title = now.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
   clearTimeout(tickClock.t); tickClock.t = setTimeout(tickClock, 60000 - (now.getSeconds() * 1000 + now.getMilliseconds()) + 50);
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) tickClock(); });   // catch up after the laptop sleeps
+document.addEventListener('visibilitychange', () => { if (!document.hidden) tickClock(); });
+$('#clock').onclick = () => {   // tap the time to see the date (for touch screens, where there's no hover)
+  const now = new Date(), pop = $('#datePop');
+  pop.innerHTML = `${esc(now.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }))}<span class="yr">, ${now.getFullYear()}</span>`;
+  openFly(pop, $('#clock'));
+  clearTimeout(pop._t); pop._t = setTimeout(() => { if (pop.classList.contains('show')) closePops(); }, 6000);
+};   // catch up after the laptop sleeps
 function measureScreen() {
   const w = innerWidth, h = innerHeight;
   PHONE = w < 760 || (w > h && h < 500);
