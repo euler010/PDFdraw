@@ -1849,7 +1849,7 @@ function addRow(parent, icon, label, fn, current, meta, sel) {
   b.innerHTML = (sel ? '<span class="chk"></span>' : '') + icon + `<span class="name">${esc(label)}</span>` + (meta ? `<span class="meta">${esc(meta)}</span>` : '');
   b.title = label + (meta ? ' — ' + meta : '');
   b.onclick = e => {
-    if (sel && selecting && (e.target.closest('.chk') || selected.size)) {   // once something is ticked, tapping a title ticks it too
+    if (sel && selecting) {   // while the boxes are showing, tapping a file (box or name) ticks it; Open at the bottom opens them
       if (selected.has(sel.key)) selected.delete(sel.key); else selected.set(sel.key, sel);
       b.classList.toggle('picked', selected.has(sel.key)); updateSelBar(); return;
     }
