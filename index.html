@@ -488,10 +488,10 @@ function pdfPathOps(p, straight) {
 /* ---------- calligraphy pen ----------
    A broad, flat nib held at 45° (rising to the right on the page): strokes along the nib come out thin,
    strokes across it come out broad. The ink is the area the nib sweeps, filled, plus a hairline along the path
-   so thin parts never vanish. The nib is 2.56× the pen thickness wide. */
+   so thin parts never vanish. The nib is 2.3× the pen thickness wide. */
 const CAL_ANGLE = Math.PI / 4;
-function calNib(s) { const h = s.width * 1.28; return { hx: h * Math.cos(CAL_ANGLE), hy: h * Math.sin(CAL_ANGLE), thin: Math.max(0.35, s.width * 0.28) }; }
-function inkReach(s) { return s.tool === 'cal' ? s.width * 1.28 + 0.5 : s.width / 2; }   // how far ink can reach from the drawn path
+function calNib(s) { const h = s.width * 1.152; return { hx: h * Math.cos(CAL_ANGLE), hy: h * Math.sin(CAL_ANGLE), thin: Math.max(0.35, s.width * 0.28) }; }
+function inkReach(s) { return s.tool === 'cal' ? s.width * 1.152 + 0.5 : s.width / 2; }   // how far ink can reach from the drawn path
 function calQuads(p, s) {   // one parallelogram per segment, all wound the same way so overlapping pieces join up
   const { hx, hy } = calNib(s), q = [];
   for (let i = 0; i + 3 < p.length; i += 2) {
