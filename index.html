@@ -161,7 +161,10 @@
   #start{position:absolute;top:0;bottom:0;left:0;right:var(--dockW);display:flex;align-items:center;justify-content:center;padding:24px;z-index:3}
   .card{background:#fff;border-radius:18px;box-shadow:0 10px 40px rgba(0,0,0,.35);padding:32px;width:65%;min-width:min(560px,100%);max-height:100%;overflow:auto}
   .card h1{margin:0 0 18px;font-size:29px}
-  #startButtons{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  #startButtons{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+  #startButtons .big{min-width:0}
+  #startButtons .big > div{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* long folder names end in … instead of wrapping */
+  #startButtons .big > svg{flex:0 0 auto}
   #startButtons .big{margin:0}
   #startButtons .big:only-child{grid-column:1 / -1}
   .card p{color:#555;margin:0 0 20px;font-size:16px;line-height:1.45}
@@ -322,7 +325,7 @@
   /* phone start screen, file list and dialogs */
   body.phone #start{padding:10px}
   body.phone #start .card{width:100%;min-width:0;padding:18px}
-  body.phone #startButtons{grid-template-columns:1fr}
+  body.phone #startButtons{grid-template-columns:minmax(0,1fr)}
   body.phone .big{min-height:50px}
   body.phone #recentWrap .row{min-height:44px}
   body.phone #fileList .row{height:44px}
