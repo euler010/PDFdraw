@@ -1282,6 +1282,7 @@ function openShapePop(keep) {
   });
   pop.appendChild(seg);
   if (mode !== 'none') {
+    pop.insertAdjacentHTML('beforeend', '<div class="label">Fill color</div>');
     const cur = shapeFill().color, sw = document.createElement('div'); sw.className = 'swgrid shapeFillGrid';
     COLORS.forEach(c => { const b = document.createElement('button'); b.className = 'sw' + (cur === c ? ' on' : ''); b.style.background = c; b.title = COLOR_NAMES[c];
       b.onclick = () => { prefs.shapeFillColor = c; prefs.save(); if (tool !== 'shape') setTool('shape'); openShapePop(true); }; sw.appendChild(b); });
