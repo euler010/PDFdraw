@@ -1706,7 +1706,7 @@ function stopLaser() { laserPts = []; const ctx = laser.getContext('2d'); ctx.se
    Positions are kept in the scrolled content's coordinates, so everything stays on the right spot while scrolling. */
 const magicCv = $('#magicInk'), spotCv = $('#spot');
 let magicStrokes = [], magicCur = null, magicFadeAt = Infinity, magicRaf = 0;
-const MAGIC_HOLD = 2500, MAGIC_FADE = 1000;
+const MAGIC_HOLD = 2500, MAGIC_SWEEP = 1400, MAGIC_EACH = 350;   // fade in writing order: a wave runs along the ink over MAGIC_SWEEP ms, each bit taking MAGIC_EACH ms to vanish
 function contentPt(e) { const r = viewer.getBoundingClientRect(); return [e.clientX - r.left + viewer.scrollLeft, e.clientY - r.top + viewer.scrollTop]; }
 function sizeOverlay(c) {
   const pr = window.devicePixelRatio || 1, w = viewer.clientWidth, h = viewer.clientHeight;
@@ -1725,14 +1725,26 @@ function drawMagic() {
   const pr = window.devicePixelRatio || 1, ctx = magicCv.getContext('2d');
   ctx.setTransform(pr, 0, 0, pr, -viewer.scrollLeft * pr, -viewer.scrollTop * pr); ctx.clearRect(viewer.scrollLeft, viewer.scrollTop, magicCv.width / pr, magicCv.height / pr);
   const now = performance.now();
-  if (now >= magicFadeAt + MAGIC_FADE) { magicStrokes = []; magicFadeAt = Infinity; return; }
-  const a = now > magicFadeAt ? 1 - (now - magicFadeAt) / MAGIC_FADE : 1;
-  ctx.globalAlpha = a; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  for (const st of magicStrokes) {
-    ctx.strokeStyle = st.color; ctx.lineWidth = st.width; ctx.beginPath(); ctx.moveTo(st.pts[0][0], st.pts[0][1]);
-    if (st.pts.length === 1) ctx.lineTo(st.pts[0][0] + 0.01, st.pts[0][1]); else for (const q of st.pts) ctx.lineTo(q[0], q[1]);
-    ctx.stroke();
+  if (now >= magicFadeAt + MAGIC_SWEEP + MAGIC_EACH) { magicStrokes = []; magicFadeAt = Infinity; return; }
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const total = magicStrokes.reduce((n, st) => n + st.pts.length, 0) || 1;
+  let seen = 0;
+  for (const st of magicStrokes) {   // each piece fades when the wave reaches it, so the ink disappears in the order it was written
+    ctx.strokeStyle = st.color; ctx.lineWidth = st.width;
+    const alphaAt = i => now <= magicFadeAt ? 1 : Math.max(0, Math.min(1, 1 - (now - magicFadeAt - (seen + i) / total * MAGIC_SWEEP) / MAGIC_EACH));
+    if (st.pts.length === 1) { ctx.globalAlpha = alphaAt(0); ctx.beginPath(); ctx.moveTo(st.pts[0][0], st.pts[0][1]); ctx.lineTo(st.pts[0][0] + 0.01, st.pts[0][1]); ctx.stroke(); }
+    else {
+      let i = 1;
+      while (i < st.pts.length) {   // draw runs of points that share (nearly) the same fade together, so joins stay smooth
+        const a = Math.round(alphaAt(i) * 20) / 20; let j = i;
+        while (j + 1 < st.pts.length && Math.round(alphaAt(j + 1) * 20) / 20 === a) j++;
+        if (a > 0) { ctx.globalAlpha = a; ctx.beginPath(); ctx.moveTo(st.pts[i - 1][0], st.pts[i - 1][1]); for (let k = i; k <= j; k++) ctx.lineTo(st.pts[k][0], st.pts[k][1]); ctx.stroke(); }
+        i = j + 1;
+      }
+    }
+    seen += st.pts.length;
   }
+  ctx.globalAlpha = 1;
   if (magicFadeAt !== Infinity && magicStrokes.length) magicKick();
 }
 function magicShape(pts) {   // 'circle', 'rect' or null for ordinary ink
