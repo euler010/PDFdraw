@@ -425,13 +425,14 @@ const viewer = $('#viewer');
 
 /* ======================= settings ======================= */
 const prefs = (() => {
-  const defaults = { ver: 3, smooth: 'light', eraser: 18, dockPos: 'top', autosave: 1, fingers: 'draw', tool: 'cal', lastDraw: 'cal', dock: { side: 'right', x: 34, y: null, collapsed: false }, autoFull: true,
+  const defaults = { ver: 4, smooth: 'light', eraser: 18, dockPos: 'top', autosave: 5, fingers: 'draw', tool: 'cal', lastDraw: 'cal', dock: { side: 'right', x: 34, y: null, collapsed: false }, autoFull: true,
     pen: { color: '#111111', width: 2 }, hl: { color: '#ffe600', width: 16 } };
   let v = {};
   try { v = JSON.parse(localStorage.getItem('pdfeditor.prefs') || '{}'); } catch (e) {}
   const p = Object.assign({}, defaults, v);
-  if (!v.ver) { p.autosave = 1; p.ver = 2; }   // version 2: autosave every minute by default
+  if (!v.ver) { p.autosave = 5; p.ver = 2; }   // first visit: autosave every 5 minutes
   if (p.ver < 3) { p.eraser = 18; p.ver = 3; }   // version 3: the small eraser is the default
+  if (p.ver < 4) { if (p.autosave === 1 && !p.autosaveChosen) p.autosave = 5; p.ver = 4; }   // version 4: 5 minutes replaces the old 1-minute default (once); a choice made in the menu is kept from then on
   p.dock = Object.assign({}, defaults.dock, v.dock);
   if (p.dock.side === 'right' && p.dock.x < 30) p.dock.x = 34;   // keep clear of the scrollbar
   p.pen = Object.assign({}, defaults.pen, v.pen); p.hl = Object.assign({}, defaults.hl, v.hl);
@@ -2071,7 +2072,7 @@ function openMore(keep) {
   srow(pop, 'Zoom', [['out', '−', 'Zoom out', !has], ['fit', 'Fit width', 'Fit the page width', !has], ['in', '+', 'Zoom in', !has]], undefined,
     v => setZoom(v === 'fit' ? 1 : v === 'in' ? S.zoom * 1.25 : S.zoom / 1.25), has && S.zoom !== 1 ? Math.round(S.zoom * 100) + '%' : '');
   srow(pop, 'Full screen on open', [[true, 'On', 'Go full screen when a file opens'], [false, 'Off']], !!prefs.autoFull, v => { prefs.autoFull = v === true || v === 'true'; prefs.save(); });
-  srow(pop, 'Autosave', [[0, 'Off'], [1, '1 min'], [3, '3 min'], [5, '5 min']], prefs.autosave, v => { prefs.autosave = +v; prefs.save(); });
+  srow(pop, 'Autosave', [[0, 'Off'], [1, '1 min'], [3, '3 min'], [5, '5 min']], prefs.autosave, v => { prefs.autosave = +v; prefs.autosaveChosen = true; prefs.save(); });
   srow(pop, 'Fingers', [['draw', 'Draw', 'Fingers draw'], ['scroll', 'Scroll', 'Fingers scroll; the pen still draws']], prefs.fingers, v => { prefs.fingers = v; prefs.save(); });
   srow(pop, 'Ink smoothing', [['off', 'Off'], ['light', 'Light'], ['more', 'More']], prefs.smooth, v => { prefs.smooth = v; prefs.save(); });
   srow(pop, 'Toolbar', [['left', 'Left', 'Toolbar on the left side'], ['top', 'Top', 'Toolbar across the top'], ['right', 'Right', 'Toolbar on the right side']], prefs.dockPos, v => { prefs.dockPos = v; prefs.save(); applyDockPos(); });
