@@ -1270,10 +1270,10 @@ function openShapePop(keep) {
     b.innerHTML = svgIcon(SHAPE_ICON[k]) + SHAPE_NAME[k];
     b.onclick = () => { shapeKind = k; prefs.shape = k; prefs.save(); setTool('shape'); closePops(); }; grid.appendChild(b); });
   pop.appendChild(grid);
-  // fill: Empty (outline only), Tinted (50% see-through) or Solid, with its own color (starts as the toolbar's pen color)
+  // fill: Empty (outline only), 50% (half see-through) or Solid, with its own color (starts as the toolbar's pen color)
   const mode = prefs.shapeFill || 'none';
   const seg = document.createElement('div'); seg.className = 'seg shapeFillSeg';
-  [['none', 'Empty'], ['semi', 'Tinted'], ['solid', 'Solid']].forEach(([v, t]) => {
+  [['none', 'Empty'], ['semi', '50%'], ['solid', 'Solid']].forEach(([v, t]) => {
     const b = document.createElement('button'); b.textContent = t; if (mode === v) b.className = 'on';
     b.onclick = () => { prefs.shapeFill = v; prefs.save(); if (tool !== 'shape') setTool('shape'); openShapePop(true); };
     seg.appendChild(b);
