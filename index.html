@@ -522,7 +522,7 @@ function newDoc() {
   return { pdf: null, bytes: null, pages: [], pagesEl: null, observer: null,
     handle: null, name: '', path: '', key: '', knownModified: 0, knownSize: -1,
     dirty: false, changeId: 0, saving: false, lastSave: 0, lastChange: 0, autoPaused: false,
-    history: [], future: [], zoom: 1, layoutGen: 0, current: 0, bytesVer: 0,
+    history: [], future: [], zoom: prefs.zoom || 1, layoutGen: 0, current: 0, bytesVer: 0,
     structChanged: false, draftPending: false, draftBytesVer: null, draftTimer: 0, bannerSpec: null, saved: null };
 }
 let S = newDoc();
@@ -904,6 +904,8 @@ async function openDocument(rawBytes, meta) {
     S.lastSave = Date.now();
     await loadPdf(strokes.map((st, i) => newPageRecord(st, inserted[i])));
     viewer.scrollTop = 0; viewer.scrollLeft = 0; S.current = 0;
+    { const pl = (prefs.places || {})[S.key], p = pl && S.pages[pl.page];   // reopen where you left off in this file
+      if (p) { viewer.scrollTop = p.el.offsetTop + pl.frac * p.el.offsetHeight; S.current = pl.page; } }
     $('#start').style.display = 'none'; $('#start').classList.remove('over');
     document.title = S.name.replace(/\.pdf$/i, '') + ' – PDFdraw';
     renderTabs(); updateUI(); closeDrawer();
@@ -918,6 +920,16 @@ async function openDocument(rawBytes, meta) {
     return null;
   } finally { busy(false); }
 }
+// Where you are in each file is remembered (by its folder path and name), so it reopens on the same spot.
+function savePlace() {
+  if (!S.pdf || !S.key) return; const st = scrollState(); if (!st) return;
+  const places = prefs.places || {}; places[S.key] = { page: st.page, frac: Math.round(st.frac * 1000) / 1000, t: Date.now() };
+  const keys = Object.keys(places); if (keys.length > 80) keys.sort((a, b) => places[a].t - places[b].t).slice(0, keys.length - 80).forEach(k => delete places[k]);
+  prefs.places = places; prefs.save();
+}
+let placeTimer = 0;
+viewer.addEventListener('scroll', () => { clearTimeout(placeTimer); placeTimer = setTimeout(savePlace, 800); }, { passive: true });
+window.addEventListener('pagehide', savePlace);
 // Switch the screen to another open file; the one being left keeps its scroll place, ink and undo.
 function scrollState() {
   const p = S.pages[S.current]; if (!p) return null;
@@ -1130,7 +1142,7 @@ function setZoom(z) {
   z = Math.max(0.4, Math.min(4, z));
   const p = S.pages[S.current]; const frac = (viewer.scrollTop - p.el.offsetTop) / p.el.offsetHeight;
   const cx = (viewer.scrollLeft + viewer.clientWidth / 2) / Math.max(1, S.pagesEl.scrollWidth);
-  S.zoom = Math.round(z * 100) / 100; layout();
+  S.zoom = Math.round(z * 100) / 100; prefs.zoom = S.zoom; prefs.save(); layout();   // the zoom is remembered for next time
   viewer.scrollTop = p.el.offsetTop + frac * p.el.offsetHeight;
   viewer.scrollLeft = cx * S.pagesEl.scrollWidth - viewer.clientWidth / 2;
 }
