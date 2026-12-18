@@ -157,6 +157,8 @@
   .page canvas.hlink{mix-blend-mode:darken}
   .page .links{position:absolute;inset:0;pointer-events:none}
   .page .links a{position:absolute;display:block;pointer-events:none}
+  #viewer.hand{cursor:grab}
+  #viewer.hand.grabbing,#viewer.hand.grabbing .page .links a{cursor:grabbing}
   #viewer.hand .page .links a{pointer-events:auto;cursor:pointer}
   #viewer.hand .page .links a:hover{background:rgba(68,124,181,.15);outline:2px solid rgba(68,124,181,.5)}
   .page .badge{position:absolute;top:-1px;right:-1px;background:#e9eef5;color:#5b6573;font-size:12px;padding:3px 8px;border-bottom-left-radius:8px;pointer-events:none}
@@ -1432,7 +1434,10 @@ viewer.addEventListener('pointerdown', e => {
     if (touches.size >= 2) { cancelActive(); gesture = { type: 'pan' }; return; }
     if (prefs.fingers === 'scroll' && tool !== 'hand') { gesture = { type: 'pan' }; e.preventDefault(); return; }
   }
-  if (tool === 'hand') return;
+  if (tool === 'hand') {   // Scroll tool: mouse and pen drag the pages (fingers already scroll by themselves)
+    if (e.pointerType !== 'touch') handPan = { id: e.pointerId, x: e.clientX, y: e.clientY, st: viewer.scrollTop, sl: viewer.scrollLeft, moved: false };
+    return;
+  }
   e.preventDefault();
   try { viewer.setPointerCapture(e.pointerId); } catch (err) {}
   if (tool === 'laser') { startLaser(e); active = { id: e.pointerId, laser: true }; return; }
@@ -1520,6 +1525,31 @@ function endPointer(e) {
   pushHistory({ type: 'add', items: [{ page: p, stroke }] });
 }
 viewer.addEventListener('pointerup', endPointer);
+/* ---------- Scroll tool: grab and drag ----------
+   A drag only starts after the pointer moves a few pixels, so a tap on a link still opens it. */
+let handPan = null;
+viewer.addEventListener('pointermove', e => {
+  if (!handPan || e.pointerId !== handPan.id) return;
+  const dx = e.clientX - handPan.x, dy = e.clientY - handPan.y;
+  if (!handPan.moved) {
+    if (Math.hypot(dx, dy) < 6) return;
+    handPan.moved = true; viewer.classList.add('grabbing');
+    try { viewer.setPointerCapture(e.pointerId); } catch (err) {}
+  }
+  e.preventDefault();
+  viewer.scrollTop = handPan.st - dy; viewer.scrollLeft = handPan.sl - dx;
+});
+function endHandPan(e) {
+  if (!handPan || e.pointerId !== handPan.id) return;
+  if (handPan.moved) {   // a drag that ends on a link doesn't open it
+    const swallow = ev => { ev.stopPropagation(); ev.preventDefault(); };
+    window.addEventListener('click', swallow, { capture: true, once: true });
+    setTimeout(() => window.removeEventListener('click', swallow, { capture: true }), 60);
+  }
+  handPan = null; viewer.classList.remove('grabbing');
+}
+viewer.addEventListener('pointerup', endHandPan);
+viewer.addEventListener('pointercancel', endHandPan);
 viewer.addEventListener('pointercancel', e => { if (active && e.pointerId === active.id && active.stroke) { active = null; clearLive(); } endPointer(e); });
 function cancelActive() {
   if (!active) return;
