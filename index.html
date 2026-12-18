@@ -937,7 +937,7 @@ function scrollState() {
 }
 function activate(D) {
   if (S === D) { renderTabs(); hideMainMenu(); return; }
-  cancelActive();
+  cancelActive(); closeSpot(); closeMag();   // a spotlight or magnifier belongs to the file it was drawn on
   if (jump) { cancelAnimationFrame(jump.raf); jump = null; }
   if (S.pagesEl) { S.saved = scrollState(); S.pagesEl.style.display = 'none'; }
   S = D;
@@ -1007,7 +1007,10 @@ function pixelRatioFor(vp) {
    during a scroll, pages that have nothing drawn yet get a quick low-detail preview; when scrolling stops, the pages
    on screen are drawn sharply, one at a time. Pages a little way off screen keep their drawing; far-away pages let it go. */
 let lastScrollAt = 0, renderTimer = 0, renderBusy = false;
-function isScrolling() { return performance.now() - lastScrollAt < 140; }
+let sbDrag = false;   // the scrollbar thumb is being held: short pauses while dragging it don't start heavy sharp redraws
+function isScrolling() { return performance.now() - lastScrollAt < (sbDrag ? 1000 : 140); }   // holding the scrollbar thumb still for a moment still sharpens the pages
+window.addEventListener('pointerup', () => { if (sbDrag) { sbDrag = false; lastScrollAt = performance.now(); scheduleRenders(); } }, true);
+window.addEventListener('pointercancel', () => { if (sbDrag) { sbDrag = false; lastScrollAt = performance.now(); scheduleRenders(); } }, true);
 function onIntersect(entries, D) {
   for (const e of entries) {
     const p = D.pages[+e.target.dataset.index]; if (!p) continue;
@@ -1042,26 +1045,47 @@ async function runRenders() {
     // let go of drawings for pages far from the screen (keeps memory down)
     const top = viewer.scrollTop, h = viewer.clientHeight;
     for (const p of S.pages) {
-      if (!p.pdfCanvas) continue;
-      const far = p.el.offsetTop + p.el.offsetHeight < top - 2.5 * h || p.el.offsetTop > top + 3.5 * h;
-      if (far && !(active && active.p === p)) releasePage(p);
+      if (!p.pdfCanvas || (active && active.p === p)) continue;
+      const above = top - (p.el.offsetTop + p.el.offsetHeight), below = p.el.offsetTop - (top + h);
+      const off = Math.max(above, below) / h;   // how many screens away
+      if (off > 12) releasePage(p);                        // far away: drop it
+      else if (off > 3 && p.pr > 0.3) releasePage(p, true);   // a little way off: keep a small copy
+    }
+    // while idle, give pages near the screen that have nothing yet a small copy too, so scrolling there is never blank
+    if (!isScrolling()) {
+      const near = S.pages.filter(p => !p.pdfCanvas && p.viewport && Math.abs(p.el.offsetTop - top) < 6 * h)
+        .sort((a, b) => Math.abs(a.el.offsetTop - top) - Math.abs(b.el.offsetTop - top));
+      for (const p of near.slice(0, 2)) { if (isScrolling()) break; await renderPage(p, true, true); }
+      if (near.length > 2) scheduleRenders();
     }
   } finally { renderBusy = false; }
 }
-function releasePage(p) {
+function releasePage(p, keepSmall) {
   if (p.renderTask) { try { p.renderTask.cancel(); } catch (e) {} p.renderTask = null; }
+  // a little way off: swap the sharp drawing for a small copy, so the page never shows up blank when you scroll back
+  const T = 0.3;
+  if (keepSmall && p.pdfCanvas && p.pr > T && p.viewport) {
+    const c = document.createElement('canvas'); c.className = 'pdf';
+    c.width = Math.max(1, Math.floor(p.viewport.width * T)); c.height = Math.max(1, Math.floor(p.viewport.height * T));
+    c.getContext('2d', { alpha: false }).drawImage(p.pdfCanvas, 0, 0, c.width, c.height);
+    const wasGen = Math.max(p.renderedGen, p.previewGen);
+    p.pdfCanvas.width = p.pdfCanvas.height = 0; p.pdfCanvas.replaceWith(c); p.pdfCanvas = c; p.pr = T;
+    p.renderedGen = -1; p.previewGen = wasGen === S.layoutGen ? wasGen : -1; p.rendering = -1;
+    drawInk(p); return;
+  }
+  if (keepSmall && p.pdfCanvas && p.pr <= T) { if (p.renderedGen === S.layoutGen) { p.previewGen = p.renderedGen; p.renderedGen = -1; } return; }
   if (p.pdfCanvas) { p.pdfCanvas.width = p.pdfCanvas.height = 0; p.pdfCanvas.remove(); p.pdfCanvas = null; }
   if (p.ink) { p.ink.width = p.ink.height = 0; p.hlInk.width = p.hlInk.height = 0; }
   p.renderedGen = -1; p.previewGen = -1; p.rendering = -1; p.pr = 0;
 }
-async function renderPage(p, preview) {
+async function renderPage(p, preview, small) {
   const gen = S.layoutGen;
   if (!p.viewport || !p.el) return;
   if (p.renderedGen === gen || (preview && p.previewGen === gen)) return;
   if (p.rendering === gen && (preview || !p.renderingPreview)) return;
   if (p.renderTask) { try { p.renderTask.cancel(); } catch (e) {} }
   p.rendering = gen; p.renderingPreview = !!preview;
-  const vp = p.viewport, full = pixelRatioFor(vp), pr = preview ? Math.min(full, 0.6) : full;
+  const vp = p.viewport, full = pixelRatioFor(vp), pr = preview ? Math.min(full, small ? 0.3 : 0.6) : full;
   const W = Math.max(1, Math.floor(vp.width * pr)), H = Math.max(1, Math.floor(vp.height * pr));
   const c = document.createElement('canvas'); c.width = W; c.height = H; c.className = 'pdf';
   const task = p.pdfPage.render({ canvasContext: c.getContext('2d', { alpha: false }), viewport: vp,
@@ -1131,6 +1155,7 @@ function updateCurrentPage() {
 let scrollRaf = 0;
 viewer.addEventListener('scroll', () => {
   lastScrollAt = performance.now();
+  for (const p of S.pages) if (p.renderTask && !p.renderingPreview) { try { p.renderTask.cancel(); } catch (e) {} }   // a sharp redraw in progress gives way to the scroll; it restarts when scrolling stops
   if (!scrollRaf) scrollRaf = requestAnimationFrame(() => { scrollRaf = 0; updateCurrentPage(); updateUI(); scheduleRenders(); });
 }, { passive: true });
 function scrollToPage(i, smooth = true) {
@@ -1480,6 +1505,7 @@ function snapEnd(x1, y1, x2, y2) {
 }
 
 viewer.addEventListener('pointerdown', e => {
+  if (e.clientX - viewer.getBoundingClientRect().left >= viewer.clientWidth) { sbDrag = true; return; }   // a press on the scrollbar is scrolling, not drawing
   if (PHONE && !e.target.closest('#start')) document.body.classList.remove('tray-open');   // the ⋯ tray tucks away when you go back to the page
   showRing(e);
   if (!S.pdf || e.target.closest('#banner') || e.target.closest('#start')) return;   // the main menu can sit over an open file
@@ -1876,13 +1902,13 @@ const floatBar = $('#floatBar');
 let floatBuilt = '';
 function refreshFloat() {
   if (!floatBar) return;
-  const show = !!prefs.floatOn && !!S.pdf;
+  const st = $('#start'), show = !!prefs.floatOn && !!S.pdf && st.style.display === 'none';   // not over the start screen / Main Menu
   floatBar.style.display = show ? 'flex' : 'none';
   if (!show) return;
   const list = floatTools(), key = list.join(','), box = floatBar.querySelector('.fbtns');
   if (key !== floatBuilt || box.children.length !== list.length) {
     floatBuilt = key; box.innerHTML = '';
-    list.forEach(k => { const b = document.createElement('button'); b.className = 'db'; b.dataset.k = k; b.title = floatName(k);
+    list.forEach(k => { const b = document.createElement('button'); b.className = 'db' + (['color', 'shape', 'eraser'].includes(k) ? ' opens' : ''); b.dataset.k = k; b.title = floatName(k);
       b.onclick = () => floatPress(k, b); box.appendChild(b); });
   }
   for (const b of box.children) {
@@ -2332,9 +2358,9 @@ async function showLessons() {
 // The start screen, shown again over the open files from the menu; "Back to file" (or Esc) returns.
 function showMainMenu() {
   closeDrawer(); buildStart();
-  const st = $('#start'); st.classList.toggle('over', docs.length > 0); st.style.display = '';
+  const st = $('#start'); st.classList.toggle('over', docs.length > 0); st.style.display = ''; refreshFloat();
 }
-function hideMainMenu() { const st = $('#start'); if (!docs.length) return; st.classList.remove('over'); st.style.display = 'none'; }
+function hideMainMenu() { const st = $('#start'); if (!docs.length) return; st.classList.remove('over'); st.style.display = 'none'; refreshFloat(); }
 $('#startBack').onclick = hideMainMenu;
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#start').classList.contains('over') && $('#start').style.display !== 'none') hideMainMenu(); });
 async function buildStart() {
