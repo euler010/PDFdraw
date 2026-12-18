@@ -1265,15 +1265,15 @@ function openDrawPop() {
 }
 function openShapePop(keep) {
   const pop = $('#shapePop'); pop.innerHTML = '<div class="label">Shapes · drag to draw</div>';
-  const grid = document.createElement('div'); grid.className = 'tools-grid'; grid.style.gridTemplateColumns = 'repeat(3,76px)';   // 2 rows of 3, wide enough for the fill buttons below
+  const grid = document.createElement('div'); grid.className = 'tools-grid'; grid.style.gridTemplateColumns = 'repeat(3,64px)';   // 2 rows of 3
   SHAPES.forEach(k => { const b = document.createElement('button'); b.className = 'fly-tool' + (tool === 'shape' && shapeKind === k ? ' on' : '');
     b.innerHTML = svgIcon(SHAPE_ICON[k]) + SHAPE_NAME[k];
     b.onclick = () => { shapeKind = k; prefs.shape = k; prefs.save(); setTool('shape'); closePops(); }; grid.appendChild(b); });
   pop.appendChild(grid);
-  // fill: Empty (outline only), Semi-opaque (50%) or Solid, with its own color (starts as the toolbar's pen color)
+  // fill: Empty (outline only), Tinted (50% see-through) or Solid, with its own color (starts as the toolbar's pen color)
   const mode = prefs.shapeFill || 'none';
   const seg = document.createElement('div'); seg.className = 'seg shapeFillSeg';
-  [['none', 'Empty'], ['semi', 'Semi-opaque'], ['solid', 'Solid']].forEach(([v, t]) => {
+  [['none', 'Empty'], ['semi', 'Tinted'], ['solid', 'Solid']].forEach(([v, t]) => {
     const b = document.createElement('button'); b.textContent = t; if (mode === v) b.className = 'on';
     b.onclick = () => { prefs.shapeFill = v; prefs.save(); if (tool !== 'shape') setTool('shape'); openShapePop(true); };
     seg.appendChild(b);
