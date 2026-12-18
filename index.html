@@ -169,6 +169,35 @@
   #viewer.tool-laser{cursor:none}
   #laser{position:absolute;pointer-events:none;z-index:5}
   #magicInk{position:absolute;pointer-events:none;z-index:6}
+  /* floating toolbar */
+  #floatBar{position:fixed;z-index:25;display:none;align-items:center;gap:2px;background:#dce6f0;border:1px solid #b7c7d6;border-radius:12px;padding:4px 6px 4px 4px;box-shadow:0 6px 20px rgba(0,0,0,.28);zoom:var(--ui);touch-action:none}
+  #floatBar .grip{width:22px;height:40px;display:flex;align-items:center;justify-content:center;gap:3px;cursor:grab;touch-action:none;margin-right:2px}
+  #floatBar .grip i{display:block;width:3px;height:26px;border-radius:2px;background:#7d90a4}
+  #floatBar.dragging .grip{cursor:grabbing}
+  .fcolor{display:block;width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
+  body.phone #floatBar .db{width:44px;height:44px}
+  #floatSetup{position:fixed;inset:0;z-index:45;display:none;align-items:center;justify-content:center;background:rgba(20,28,40,.45)}
+  #floatSetup.show{display:flex}
+  #floatSetup .panel{zoom:var(--ui);background:#fff;border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.35);padding:18px 20px 16px;width:min(470px,calc(94vw / var(--ui)));max-height:calc(94vh / var(--ui));overflow:auto;position:relative}
+  #floatSetup h3{margin:0 0 4px;font-size:19px}
+  #floatSetup .hint{font-size:13px;color:#5b6570;margin:0 0 12px}
+  #floatSetup .preview{display:flex;align-items:center;justify-content:center;margin:0 auto 6px;width:max-content;max-width:100%;background:#dce6f0;border:1px solid #b7c7d6;border-radius:12px;padding:4px 8px 4px 4px;min-height:48px;touch-action:none}
+  #floatSetup .preview .slot{cursor:grab;touch-action:none}
+  #floatSetup .preview .slot.lift{background:#fff;box-shadow:0 0 0 2px var(--menuAccent);cursor:grabbing}
+  #floatSetup .preview .empty{font-size:13px;color:#5b6570;padding:0 10px}
+  #floatSetup .count{text-align:center;font-size:12px;color:#5b6570;margin:0 0 12px;min-height:16px}
+  #floatSetup .count.warn{color:#b3261e;font-weight:600}
+  #floatSetup .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  #floatSetup .ft{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;border:1px solid #dfe4ea;border-radius:12px;background:#f7f9fb;font:inherit;font-size:13px;color:#1f2328;cursor:pointer;min-height:64px}
+  #floatSetup .ft svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  #floatSetup .ft.on{background:#eef1f8;box-shadow:0 0 0 3px var(--menuAccent);border-color:transparent}
+  #floatSetup .apply{display:block;width:100%;margin-top:16px;border:0;border-radius:12px;background:var(--menuAccent);color:#fff;font:inherit;font-size:17px;font-weight:600;padding:12px;cursor:pointer}
+  #floatSetup .x{position:absolute;top:10px;right:10px;border:0;background:transparent;font-size:24px;width:40px;height:40px;border-radius:8px;cursor:pointer;color:#33465b}
+  #floatSetup .x:hover{background:#edf1f5}
+  #morePop .srow .fgear{width:36px;height:32px;border:1px solid #cfd6de;border-radius:8px;background:#f7f9fb;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;flex:0 0 auto}
+  #morePop .srow .fgear svg{width:18px;height:18px;stroke:#33465b;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  #morePop .srow .fgear:disabled{opacity:.35;cursor:default}
+  #morePop .srow .fwrap{display:flex;gap:6px;align-items:center}
   #spot{position:absolute;z-index:7;display:none;touch-action:none;cursor:move}
   #magWin{position:fixed;z-index:26;display:none;background:#fff;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.45);overflow:hidden;border:2px solid var(--menuAccent)}
   #magWin .magBar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--menuAccent);color:#fff;font-size:14px;padding:4px 6px 4px 12px;cursor:move;touch-action:none;user-select:none}
@@ -403,6 +432,8 @@
 </div>
 <button class="toolArrow" id="toolLeft" title="More tools">‹</button><button class="toolArrow" id="toolRight" title="More tools">›</button>
 <div id="magWin"><div class="magBar"><span>Magnifier · drag to move</span><button id="magClose" title="Close the magnifier (Esc)">×</button></div><canvas></canvas></div>
+<div id="floatBar"><div class="grip" title="Drag to move"><i></i><i></i></div><div class="fbtns" style="display:flex;gap:2px"></div></div>
+<div id="floatSetup"><div class="panel"></div></div>
 <div id="tray"></div>
 <div id="scrim"></div>
 <aside id="drawer">
@@ -1268,6 +1299,7 @@ function refreshDock() {
   const d = k === 'hl' ? 12.6 + o.width * 0.32 : 9 + o.width * 2;
   Object.assign(dot.style, { width: d + 'px', height: d + 'px', background: o.color, opacity: k === 'hl' ? 0.8 : 1 });
   $('#colorBtn').title = (COLOR_NAMES[o.color] || 'Color') + ' — tap to change color or thickness';
+  refreshFloat();
 }
 function openDrawPop() {
   const pop = $('#drawPop'); pop.innerHTML = '<div class="label">Drawing tool</div>';
@@ -1299,7 +1331,7 @@ function openShapePop(keep) {
       b.onclick = () => { prefs.shapeFillColor = c; prefs.save(); if (tool !== 'shape') setTool('shape'); openShapePop(true); }; sw.appendChild(b); });
     pop.appendChild(sw);
   }
-  openFly(pop, $('#shapeBtn'), keep);
+  openFly(pop, popAnchor || $('#shapeBtn'), keep);
 }
 function shapeFill() {   // the fill new shapes get, or null for Empty
   const mode = prefs.shapeFill || 'none'; if (mode === 'none') return null;
@@ -1314,7 +1346,7 @@ function openEraserPop() {
     b.innerHTML = `<span style="display:block;width:${v}px;height:${v}px;border-radius:50%;border:2px solid currentColor;box-sizing:border-box"></span>${names[i]}`;
     b.style.height = '74px'; b.style.justifyContent = 'flex-end'; b.style.paddingBottom = '8px';
     b.onclick = () => { prefs.eraser = d; prefs.save(); setTool('eraser'); closePops(); }; row.appendChild(b); });
-  pop.appendChild(row); openFly(pop, $('#eraserBtn'));
+  pop.appendChild(row); openFly(pop, popAnchor || $('#eraserBtn'));
 }
 function openPointPop() {
   const pop = $('#pointPop'); pop.innerHTML = '<div class="label">Pointer</div>';
@@ -1343,7 +1375,7 @@ function openColorPop(keep) {
     b.onclick = () => { o.color = c; prefs.save(); if (!isInkTool(tool)) setTool(lastDraw); else refreshDock(); closePops(); };
     grid.appendChild(b);
   });
-  pop.appendChild(grid); openFly(pop, $('#colorBtn'), keep);
+  pop.appendChild(grid); openFly(pop, popAnchor || $('#colorBtn'), keep);
 }
 
 /* ---------- the toolbar sits between the page and the scrollbar ---------- */
@@ -1792,6 +1824,124 @@ $('#magClose').onclick = closeMag;
   bar.addEventListener('pointerup', () => { d = null; });
 })();
 
+/* ---------- floating toolbar ----------
+   An optional small bar of up to 4 favourite tools that you drag anywhere over the page by its grip.
+   Which tools, and their order, are chosen with the gear next to "Floating toolbar" in the ☰ menu. */
+const FLOAT_DEFAULT = ['cal', 'eraser', 'hl'];
+const FLOAT_ITEMS = ['cal', 'pen', 'hl', 'line', 'arrow', 'magic', 'shape', 'eraser', 'hand', 'laser', 'color', 'undo', 'redo'];
+const floatName = k => ({ shape: 'Shapes', eraser: 'Eraser', color: 'Color', undo: 'Undo', redo: 'Redo' })[k] || TOOL_NAME[k];
+function floatIcon(k) {
+  if (TOOL_ICON[k]) return svgIcon(TOOL_ICON[k]);
+  if (k === 'color') return `<span class="fcolor" style="background:${prefs[optsKey()].color}"></span>`;
+  const src = { shape: '#shapeBtn', eraser: '#eraserBtn', undo: '#undoBtn', redo: '#redoBtn' }[k];
+  const svg = src && $(src).querySelector('svg'); return svg ? svg.outerHTML : '';
+}
+let popAnchor = null;   // set while a menu is opened from the floating toolbar, so it opens next to that button
+$('#dock').addEventListener('pointerdown', () => { popAnchor = null; }, true);
+function floatTools() { const t = Array.isArray(prefs.floatTools) ? prefs.floatTools.filter(k => FLOAT_ITEMS.includes(k)).slice(0, 4) : FLOAT_DEFAULT; return t; }
+function floatPress(k, b) {
+  popAnchor = b;
+  if (k === 'undo') return undo();
+  if (k === 'redo') return redo();
+  if (k === 'color') return openColorPop();
+  if (k === 'shape') { if (tool === 'shape') openShapePop(); else { setTool('shape'); closePops(); } return; }
+  if (k === 'eraser') { if (tool === 'eraser') openEraserPop(); else { setTool('eraser'); closePops(); } return; }
+  setTool(k); closePops();
+}
+const floatBar = $('#floatBar');
+let floatBuilt = '';
+function refreshFloat() {
+  if (!floatBar) return;
+  const show = !!prefs.floatOn && !!S.pdf;
+  floatBar.style.display = show ? 'flex' : 'none';
+  if (!show) return;
+  const list = floatTools(), key = list.join(','), box = floatBar.querySelector('.fbtns');
+  if (key !== floatBuilt || box.children.length !== list.length) {
+    floatBuilt = key; box.innerHTML = '';
+    list.forEach(k => { const b = document.createElement('button'); b.className = 'db'; b.dataset.k = k; b.title = floatName(k);
+      b.onclick = () => floatPress(k, b); box.appendChild(b); });
+  }
+  for (const b of box.children) {
+    const k = b.dataset.k;
+    if (k === 'color' || k === 'shape' || k === 'eraser' || !b.innerHTML) b.innerHTML = floatIcon(k);
+    b.classList.toggle('active', k === tool);
+    if (k === 'undo') b.disabled = !S.history.length;
+    if (k === 'redo') b.disabled = !S.future.length;
+  }
+  placeFloat();
+}
+function placeFloat(x, y) {   // positions are in screen px; the bar is zoomed with the rest of the menus
+  const w = floatBar.offsetWidth * UI, h = floatBar.offsetHeight * UI;
+  if (x == null) { const pos = prefs.floatPos; x = pos ? pos.x : (innerWidth - w) / 2; y = pos ? pos.y : innerHeight - h - 28; }
+  x = Math.max(4, Math.min(innerWidth - w - 4, x)); y = Math.max(4, Math.min(innerHeight - h - 4, y));
+  floatBar.style.left = (x / UI) + 'px'; floatBar.style.top = (y / UI) + 'px';
+  return [x, y];
+}
+window.addEventListener('resize', () => { if (floatBar.style.display !== 'none') placeFloat(); });
+(() => {   // drag the floating toolbar by its grip
+  const grip = floatBar.querySelector('.grip'); let d = null;
+  grip.addEventListener('pointerdown', e => {
+    e.preventDefault(); closePops(); const r = floatBar.getBoundingClientRect();
+    d = { id: e.pointerId, dx: e.clientX - r.left, dy: e.clientY - r.top }; floatBar.classList.add('dragging');
+    try { grip.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  grip.addEventListener('pointermove', e => { if (!d || e.pointerId !== d.id) return; placeFloat(e.clientX - d.dx, e.clientY - d.dy); });
+  const end = e => { if (!d || e.pointerId !== d.id) return; const r = floatBar.getBoundingClientRect(); prefs.floatPos = { x: r.left, y: r.top }; prefs.save(); d = null; floatBar.classList.remove('dragging'); };
+  grip.addEventListener('pointerup', end); grip.addEventListener('pointercancel', end);
+})();
+// the gear: pick up to 4 tools, drag them in the preview to set their order, then Apply
+const floatSetup = $('#floatSetup');
+let floatDraft = [];
+function openFloatSetup() { floatDraft = floatTools().slice(); renderFloatSetup(); floatSetup.classList.add('show'); }
+function closeFloatSetup() { floatSetup.classList.remove('show'); }
+function renderFloatSetup(warn) {
+  const panel = floatSetup.querySelector('.panel');
+  panel.innerHTML = `<button class="x" title="Close without changes">×</button><h3>Floating toolbar</h3>
+    <p class="hint">Tap tools to add or remove them (up to 4). Drag them in the bar below to change their order.</p>
+    <div class="preview"><div class="grip" style="width:22px;height:40px;display:flex;align-items:center;justify-content:center;gap:3px;margin-right:2px"><i style="display:block;width:3px;height:26px;border-radius:2px;background:#7d90a4"></i><i style="display:block;width:3px;height:26px;border-radius:2px;background:#7d90a4"></i></div></div>
+    <div class="count${warn ? ' warn' : ''}">${warn ? 'Up to 4 tools. Remove one first.' : floatDraft.length + ' of 4 chosen'}</div>
+    <div class="grid"></div><button class="apply">Apply</button>`;
+  const prev = panel.querySelector('.preview');
+  if (!floatDraft.length) prev.insertAdjacentHTML('beforeend', '<span class="empty">No tools chosen</span>');
+  floatDraft.forEach((k, i) => { const b = document.createElement('div'); b.className = 'db slot'; b.dataset.i = i; b.title = floatName(k); b.innerHTML = floatIcon(k); prev.appendChild(b); });
+  const grid = panel.querySelector('.grid');
+  FLOAT_ITEMS.forEach(k => {
+    const b = document.createElement('button'); b.className = 'ft' + (floatDraft.includes(k) ? ' on' : '');
+    b.innerHTML = floatIcon(k) + `<span>${esc(floatName(k))}</span>`;
+    b.onclick = () => {
+      const i = floatDraft.indexOf(k);
+      if (i >= 0) floatDraft.splice(i, 1);
+      else if (floatDraft.length >= 4) return renderFloatSetup(true);
+      else floatDraft.push(k);
+      renderFloatSetup();
+    };
+    grid.appendChild(b);
+  });
+  panel.querySelector('.x').onclick = closeFloatSetup;
+  panel.querySelector('.apply').onclick = () => { prefs.floatTools = floatDraft.slice(); prefs.save(); floatBuilt = ''; closeFloatSetup(); closePops(); refreshFloat(); };
+  // drag to reorder in the preview
+  let drag = null;
+  prev.querySelectorAll('.slot').forEach(el => {
+    el.addEventListener('pointerdown', e => { e.preventDefault(); drag = { id: e.pointerId, i: +el.dataset.i }; el.classList.add('lift'); try { el.setPointerCapture(e.pointerId); } catch (err) {} });
+    el.addEventListener('pointermove', e => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const slots = [...prev.querySelectorAll('.slot')];
+      let to = slots.findIndex(s => { const r = s.getBoundingClientRect(); return e.clientX < r.left + r.width / 2; });
+      if (to < 0) to = slots.length - 1; else if (to > drag.i) to--;
+      if (to !== drag.i) {
+        const [k] = floatDraft.splice(drag.i, 1); floatDraft.splice(to, 0, k); drag.i = to;
+        slots.forEach(s => s.classList.remove('lift'));
+        const order = floatDraft.map(k2 => slots.find(s => s.title === floatName(k2)));
+        order.forEach((s, j) => { s.dataset.i = j; prev.appendChild(s); });
+        slots[slots.findIndex(s => s.title === floatName(k))].classList.add('lift');
+      }
+    });
+    const end = () => { drag = null; prev.querySelectorAll('.slot').forEach(s => s.classList.remove('lift')); };
+    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+  });
+}
+floatSetup.addEventListener('pointerdown', e => { if (e.target === floatSetup) closeFloatSetup(); });
+
 /* ======================= saving ======================= */
 async function ensureWrite(handle, interactive) {
   if (!handle || !handle.queryPermission) return false;
@@ -2224,7 +2374,10 @@ function openFly(pop, btn, keepIfOpen) {
   const holder = btn.closest('#tray') || dock;
   const r = btn.getBoundingClientRect(), d = holder.getBoundingClientRect(), pr = pop.getBoundingClientRect();
   let left, top;
-  if (dockPos() === 'top') {   // toolbar across the top: open below the button (or below the ⋯ tray)
+  if (btn.closest('#floatBar')) {   // from the floating toolbar: below the button, or above it if there's no room
+    left = r.left + r.width / 2 - pr.width / 2; top = r.bottom + 8;
+    if (top + pr.height > window.innerHeight - 8) top = r.top - pr.height - 8;
+  } else if (dockPos() === 'top') {   // toolbar across the top: open below the button (or below the ⋯ tray)
     left = r.left + r.width / 2 - pr.width / 2; top = d.bottom + 8;
   } else {
     left = d.left + d.width / 2 > window.innerWidth / 2 ? d.left - pr.width - 10 : d.right + 10;
@@ -2293,6 +2446,12 @@ function openMore(keep) {
   srow(pop, 'Fingers', [['draw', 'Draw', 'Fingers draw'], ['scroll', 'Scroll', 'Fingers scroll; the pen still draws']], prefs.fingers, v => { prefs.fingers = v; prefs.save(); });
   srow(pop, 'Ink smoothing', [['off', 'Off'], ['light', 'Light'], ['more', 'More']], prefs.smooth, v => { prefs.smooth = v; prefs.save(); });
   srow(pop, 'Toolbar', [['left', 'Left', 'Toolbar on the left side'], ['top', 'Top', 'Toolbar across the top'], ['right', 'Right', 'Toolbar on the right side']], prefs.dockPos, v => { prefs.dockPos = v; prefs.save(); applyDockPos(); });
+  srow(pop, 'Floating toolbar', [[true, 'On'], [false, 'Off']], !!prefs.floatOn, v => { prefs.floatOn = v === true || v === 'true'; prefs.save(); refreshFloat(); });
+  { const row = pop.lastChild, segEl = row.querySelector('.cseg'), wrap = document.createElement('div'); wrap.className = 'fwrap';
+    const g = document.createElement('button'); g.className = 'fgear'; g.disabled = !prefs.floatOn; g.title = 'Choose the floating toolbar\'s tools';
+    g.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
+    g.onclick = () => { closePops(); openFloatSetup(); };
+    row.replaceChild(wrap, segEl); wrap.appendChild(segEl); wrap.appendChild(g); }
   pop.appendChild(document.createElement('hr'));
   popItem(pop, 'Clear ink on this page', () => clearInk(false), !has, moreIco('erase'));
   popItem(pop, 'Clear ink on all pages', () => clearInk(true), !has, moreIco('eraseAll'));
@@ -2374,6 +2533,7 @@ function updateUI() {
   const has = !!S.pdf;
   const sb = $('#saveBtn'); sb.disabled = !has || S.saving; sb.classList.toggle('dirty', S.dirty); sb.classList.toggle('saving', S.saving);
   $('#undoBtn').disabled = !S.history.length; $('#redoBtn').disabled = !S.future.length;
+  refreshFloat();
   $('#addPageBtn').disabled = !has;
   $('#pageLabel').textContent = has ? `${S.current + 1}/${S.pages.length}` : '–';
   $('#prevBtn').disabled = !has || viewer.scrollTop <= 1;
@@ -2435,7 +2595,7 @@ document.addEventListener('keydown', e => {
   if (mod || e.altKey) return;
   if (e.key === 'PageDown') { e.preventDefault(); pageJump(1); return; }
   if (e.key === 'PageUp') { e.preventDefault(); pageJump(-1); return; }
-  if (e.key === 'Escape') { closePops(); closeDrawer(); closeSpot(); closeMag(); return; }
+  if (e.key === 'Escape') { closePops(); closeDrawer(); closeSpot(); closeMag(); closeFloatSetup(); return; }
   const map = { m: 'magic', p: 'pen', c: 'cal', h: 'hl', e: 'eraser', l: 'line', a: 'arrow', k: 'laser', v: 'hand', s: 'shape' };
   if (map[k]) setTool(map[k]);
 });
