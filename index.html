@@ -250,6 +250,9 @@
   .pop .seg button.on{background:var(--menuAccent);border-color:var(--menuAccent);color:var(--menuOn)}
   .pop hr{border:0;border-top:1px solid #e9edf2;margin:6px 4px}
   #shapePop,#pointPop{min-width:0}
+  #shapePop .shapeFillSeg{padding:4px 6px 6px}
+  #shapePop .shapeFillSeg button{padding:8px 4px;font-size:14px;white-space:nowrap}
+  #shapePop .shapeFillGrid{justify-content:center;padding:4px 6px 6px}
   #morePop{min-width:0;padding:6px}
   #morePop .item{padding:8px 10px;font-size:15px;gap:9px;border-radius:8px}
   #morePop .item svg.ico{width:19px;height:19px}
@@ -601,7 +604,14 @@ function drawStroke(ctx, s) {
       for (const q of calQuads(p, s)) { ctx.moveTo(q[0], q[1]); for (let k = 2; k < q.length; k += 2) ctx.lineTo(q[k], q[k + 1]); ctx.closePath(); }
       ctx.fill('nonzero');   // the nib has real thickness, so the ends are clean and flat, with nothing sticking out
     }
-  } else for (const p of s.paths) { ctx.beginPath(); tracePath(ctx, p, s.straight); ctx.stroke(); }
+  } else {
+    if (s.fill) {   // filled shape: the inside first (see-through or solid), then the outline on top
+      ctx.save(); ctx.globalAlpha = s.fillOpacity; ctx.fillStyle = s.fill;
+      for (const p of s.paths) if (p.length >= 6) { ctx.beginPath(); tracePath(ctx, p, true); ctx.closePath(); ctx.fill(); }
+      ctx.restore();
+    }
+    for (const p of s.paths) { ctx.beginPath(); tracePath(ctx, p, s.straight); ctx.stroke(); }
+  }
   ctx.restore();
 }
 function arrowPaths(x1, y1, x2, y2, w) {
@@ -615,6 +625,8 @@ function normalizeStroke(s) {
   if (!s || !Array.isArray(s.paths) || !s.paths.length) return null;
   return { id: s.id || uid(), tool: s.tool || 'pen', color: /^#[0-9a-f]{6}$/i.test(s.color) ? s.color : '#111111',
     width: +s.width || 2, opacity: s.opacity == null ? 1 : +s.opacity, straight: !!s.straight,
+    ...(/^#[0-9a-f]{6}$/i.test(s.fill) ? { fill: s.fill, fillOpacity: s.fillOpacity == null ? 1 : +s.fillOpacity } : {}),
+    ...(s.shape ? { shape: String(s.shape) } : {}),
     paths: s.paths.filter(p => Array.isArray(p) && p.length >= 2).map(p => p.map(Number)) };
 }
 /* ---------- ink smoothing ----------
@@ -759,13 +771,19 @@ function appearance(doc, s) {
       if (qs.length) c += qs.map(q => { let o = `${fmt(q[0])} ${fmt(q[1])} m`; for (let k = 2; k < q.length; k += 2) o += ` ${fmt(q[k])} ${fmt(q[k + 1])} l`; return o + ' h'; }).join(' ') + ' f\n';
     }
   } else {
-    c = `q /GS0 gs ${fmt(r)} ${fmt(g)} ${fmt(bl)} RG ${fmt(s.width)} w 1 J 1 j\n`;
+    c = '';
+    if (s.fill) {   // filled shape: fill first (GS1 carries the fill's see-through amount), outline after
+      const [fr, fg, fb] = hexToRgb01(s.fill);
+      c += `q /GS1 gs ${fmt(fr)} ${fmt(fg)} ${fmt(fb)} rg\n` + s.paths.filter(p => p.length >= 6).map(p => pdfPathOps(p, true) + ' h f').join('\n') + '\nQ\n';
+    }
+    c += `q /GS0 gs ${fmt(r)} ${fmt(g)} ${fmt(bl)} RG ${fmt(s.width)} w 1 J 1 j\n`;
     for (const p of s.paths) c += pdfPathOps(p, s.straight) + ' S\n';
   }
   c += 'Q';
   const stream = doc.context.stream(c, {
     Type: 'XObject', Subtype: 'Form', BBox: bbox,
-    Resources: { ExtGState: { GS0: { Type: 'ExtGState', CA: hl ? 1 : s.opacity, ca: hl ? 1 : s.opacity, BM: hl ? 'Darken' : 'Normal' } } }
+    Resources: { ExtGState: { GS0: { Type: 'ExtGState', CA: hl ? 1 : s.opacity, ca: hl ? 1 : s.opacity, BM: hl ? 'Darken' : 'Normal' },
+      GS1: { Type: 'ExtGState', CA: 1, ca: s.fill ? s.fillOpacity : 1, BM: 'Normal' } } }
   });
   return { ref: doc.context.register(stream), bbox, rgb: [r, g, bl] };
 }
@@ -1245,13 +1263,33 @@ function openDrawPop() {
     b.innerHTML = svgIcon(TOOL_ICON[t]) + TOOL_NAME[t]; b.onclick = () => { setTool(t); closePops(); }; row.appendChild(b); });
   pop.appendChild(row); openFly(pop, $('#drawBtn'));
 }
-function openShapePop() {
+function openShapePop(keep) {
   const pop = $('#shapePop'); pop.innerHTML = '<div class="label">Shapes · drag to draw</div>';
-  const grid = document.createElement('div'); grid.className = 'tools-grid'; grid.style.gridTemplateColumns = 'repeat(3,64px)';   // 2 rows of 3
+  const grid = document.createElement('div'); grid.className = 'tools-grid'; grid.style.gridTemplateColumns = 'repeat(3,76px)';   // 2 rows of 3, wide enough for the fill buttons below
   SHAPES.forEach(k => { const b = document.createElement('button'); b.className = 'fly-tool' + (tool === 'shape' && shapeKind === k ? ' on' : '');
     b.innerHTML = svgIcon(SHAPE_ICON[k]) + SHAPE_NAME[k];
     b.onclick = () => { shapeKind = k; prefs.shape = k; prefs.save(); setTool('shape'); closePops(); }; grid.appendChild(b); });
-  pop.appendChild(grid); openFly(pop, $('#shapeBtn'));
+  pop.appendChild(grid);
+  // fill: Empty (outline only), Semi-opaque (50%) or Solid, with its own color (starts as the toolbar's pen color)
+  const mode = prefs.shapeFill || 'none';
+  const seg = document.createElement('div'); seg.className = 'seg shapeFillSeg';
+  [['none', 'Empty'], ['semi', 'Semi-opaque'], ['solid', 'Solid']].forEach(([v, t]) => {
+    const b = document.createElement('button'); b.textContent = t; if (mode === v) b.className = 'on';
+    b.onclick = () => { prefs.shapeFill = v; prefs.save(); if (tool !== 'shape') setTool('shape'); openShapePop(true); };
+    seg.appendChild(b);
+  });
+  pop.appendChild(seg);
+  if (mode !== 'none') {
+    const cur = shapeFill().color, sw = document.createElement('div'); sw.className = 'swgrid shapeFillGrid';
+    COLORS.forEach(c => { const b = document.createElement('button'); b.className = 'sw' + (cur === c ? ' on' : ''); b.style.background = c; b.title = COLOR_NAMES[c];
+      b.onclick = () => { prefs.shapeFillColor = c; prefs.save(); if (tool !== 'shape') setTool('shape'); openShapePop(true); }; sw.appendChild(b); });
+    pop.appendChild(sw);
+  }
+  openFly(pop, $('#shapeBtn'), keep);
+}
+function shapeFill() {   // the fill new shapes get, or null for Empty
+  const mode = prefs.shapeFill || 'none'; if (mode === 'none') return null;
+  return { color: prefs.shapeFillColor || prefs.pen.color, opacity: mode === 'semi' ? 0.5 : 1 };
 }
 function openEraserPop() {
   const pop = $('#eraserPop'), cur = prefs.eraser || 30; pop.innerHTML = '<div class="label">Eraser size</div>';
@@ -1404,7 +1442,7 @@ viewer.addEventListener('pointerdown', e => {
   const o = prefs[optsKey()];
   const stroke = { id: uid(), tool, color: o.color, width: o.width, opacity: tool === 'hl' ? 0.45 : 1,
     straight: tool === 'line' || tool === 'arrow' || tool === 'shape', paths: [[x, y]] };
-  if (tool === 'shape') stroke.shape = shapeKind;
+  if (tool === 'shape') { stroke.shape = shapeKind; const f = shapeFill(); if (f) { stroke.fill = f.color; stroke.fillOpacity = f.opacity; } }
   live.style.mixBlendMode = tool === 'hl' ? 'darken' : 'normal';
   const pr0 = p.el.getBoundingClientRect();
   active = { id: e.pointerId, raw: [x, y], p, stroke, start: [x, y], lastCss: [e.clientX, e.clientY], startCss: [e.clientX - pr0.left, e.clientY - pr0.top], sizeCss: 0 };
@@ -1501,9 +1539,18 @@ function densify(path, step) {
   }
   return out;
 }
+function insidePath(p, x, y) {   // even-odd point-in-polygon test
+  let inside = false;
+  for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) {
+    const xi = p[i], yi = p[i + 1], xj = p[j], yj = p[j + 1];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
 function cutStroke(s, x, y, r, scale) {
   const R = r + inkReach(s), b = strokeBounds(s);
   if (x < b[0] - R || x > b[2] + R || y < b[1] - R || y > b[3] + R) return null;
+  if (s.fill) return strokeHit(s, x, y, r) || s.paths.some(p => p.length >= 6 && insidePath(p, x, y)) ? [] : null;   // filled shapes are erased whole
   const step = Math.max(0.25, Math.min(R / 3, 2 / scale));
   const pieces = []; let hit = false;
   for (const path of s.paths) {
