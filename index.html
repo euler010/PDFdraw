@@ -220,7 +220,9 @@
   #recentWrap .rlist::-webkit-scrollbar{display:none}
   #recentWrap .rarrow{position:absolute;right:4px;width:36px;height:36px;border-radius:50%;background:#fff;border:1px solid #c9d2dc;box-shadow:0 2px 7px rgba(0,0,0,.18);display:none;align-items:center;justify-content:center;cursor:pointer;padding:0;z-index:2;touch-action:none}
   #recentWrap .rarrow.show{display:flex}
-  #recentWrap .rarrow:hover{background:#eef1f8}
+  #recentWrap .rarrow:hover:not(:disabled){background:#eef1f8}
+  #recentWrap .rarrow:disabled{cursor:default;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  #recentWrap .rarrow:disabled svg{stroke:#b8c0c9}
   #recentWrap .rarrow svg{width:20px;height:20px;fill:none;stroke:#0a2472;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
   #recentWrap .rarrow.up{top:2px}
   #recentWrap .rarrow.dn{bottom:2px}
@@ -2324,12 +2326,16 @@ async function listFolder() {
 // A tap moves about three rows; holding keeps it moving. The mouse wheel and swiping still work too.
 function setupRecentArrows(rw) {
   const list = rw.querySelector('.rlist'), up = rw.querySelector('.rarrow.up'), dn = rw.querySelector('.rarrow.dn');
-  const update = () => { up.classList.toggle('show', list.scrollTop > 2); dn.classList.toggle('show', list.scrollTop + list.clientHeight < list.scrollHeight - 2); };
+  const update = () => {   // both circles show whenever the list is too long to fit; the one with nowhere to go is greyed out
+    const scrolls = list.scrollHeight > list.clientHeight + 2;
+    up.classList.toggle('show', scrolls); dn.classList.toggle('show', scrolls);
+    up.disabled = list.scrollTop <= 2; dn.disabled = list.scrollTop + list.clientHeight >= list.scrollHeight - 2;
+  };
   const step = dir => { const row = list.querySelector('.row'); list.scrollBy({ top: dir * 3 * (row ? row.offsetHeight + 2 : 40), behavior: 'smooth' }); };
   for (const [b, dir] of [[up, -1], [dn, 1]]) {
     let t = 0;
     const stop = () => { clearTimeout(t); clearInterval(t); t = 0; };
-    b.addEventListener('pointerdown', e => { e.preventDefault(); step(dir); t = setTimeout(() => { t = setInterval(() => step(dir), 180); }, 420); });
+    b.addEventListener('pointerdown', e => { e.preventDefault(); if (b.disabled) return; step(dir); t = setTimeout(() => { t = setInterval(() => step(dir), 180); }, 420); });
     b.addEventListener('pointerup', stop); b.addEventListener('pointerleave', stop); b.addEventListener('pointercancel', stop);
   }
   list.addEventListener('scroll', update, { passive: true });
