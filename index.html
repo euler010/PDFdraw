@@ -119,6 +119,11 @@
   #pageLabel{font-size:12px;color:var(--dk);font-weight:600;font-variant-numeric:tabular-nums;line-height:1;padding:2px 0;text-align:center;white-space:nowrap}
   /* flyout contents */
   .tools-row{display:flex;gap:4px}
+  #drawPop{max-width:calc(96vw / var(--ui))}
+  #drawPop .tools-row{display:flex}
+  body.phone #drawPop .tools-row{flex-wrap:wrap;width:calc(3 * 84px + 2 * 4px)}   /* phones: two rows of three */
+  #drawPop .fly-tool{width:auto;min-width:84px;height:auto;padding:8px 9px;white-space:nowrap}   /* room for the longest label, with the same padding all round */
+  #drawPop .fly-tool svg{width:24px;height:24px}
   .fly-tool{width:64px;height:62px;border:0;border-radius:12px;background:#f2f5f9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
     cursor:pointer;font:inherit;font-size:12px;color:#334}
   .fly-tool svg{width:26px;height:26px;stroke:#223;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
