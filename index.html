@@ -1714,7 +1714,10 @@ function sizeLaser() {
   laser.width = viewer.clientWidth * pr; laser.height = viewer.clientHeight * pr;
   laser.style.width = viewer.clientWidth + 'px'; laser.style.height = viewer.clientHeight + 'px';
 }
-function placeLaser() { laser.style.left = viewer.scrollLeft + 'px'; laser.style.top = viewer.scrollTop + 'px'; }
+function placeLaser() { laser.style.display = ''; laser.style.left = viewer.scrollLeft + 'px'; laser.style.top = viewer.scrollTop + 'px'; }
+// Overlays (laser, magic ink, spotlight) sit over the visible part of the pages while in use. When idle they are hidden
+// and moved back to the top: left where they were, they'd stretch the scrollable area past the last page.
+function parkOverlay(c) { c.style.display = 'none'; c.style.top = '0px'; c.style.left = '0px'; }
 function startLaser(e) { sizeLaser(); addLaserPoint(e); }
 function addLaserPoint(e, hoverOnly) {
   const r = viewer.getBoundingClientRect();
@@ -1726,7 +1729,7 @@ function drawLaser() {
   const now = performance.now(), life = 650, pr = window.devicePixelRatio || 1;
   laserPts = laserPts.filter(p => now - p.t < life).slice(-60);
   const ctx = laser.getContext('2d'); ctx.setTransform(pr, 0, 0, pr, 0, 0); ctx.clearRect(0, 0, laser.width, laser.height);
-  if (!laserPts.length) return;
+  if (!laserPts.length) { parkOverlay(laser); return; }
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   for (let i = 1; i < laserPts.length; i++) {
     const a = laserPts[i - 1], b = laserPts[i]; const f = 1 - (now - b.t) / life;
@@ -1739,7 +1742,7 @@ function drawLaser() {
   ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(last.x, last.y, 3, 0, Math.PI * 2); ctx.fill();
   laserRaf = requestAnimationFrame(drawLaser);
 }
-function stopLaser() { laserPts = []; const ctx = laser.getContext('2d'); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, laser.width, laser.height); }
+function stopLaser() { laserPts = []; const ctx = laser.getContext('2d'); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, laser.width, laser.height); parkOverlay(laser); }
 
 /* ---------- magic pen ----------
    Ink that is never saved. What you draw decides what happens:
@@ -1753,7 +1756,7 @@ function contentPt(e) { const r = viewer.getBoundingClientRect(); return [e.clie
 function sizeOverlay(c) {
   const pr = window.devicePixelRatio || 1, w = viewer.clientWidth, h = viewer.clientHeight;
   if (c.width !== Math.round(w * pr) || c.height !== Math.round(h * pr)) { c.width = Math.round(w * pr); c.height = Math.round(h * pr); }
-  c.style.width = w + 'px'; c.style.height = h + 'px'; c.style.left = viewer.scrollLeft + 'px'; c.style.top = viewer.scrollTop + 'px';
+  c.style.display = 'block'; c.style.width = w + 'px'; c.style.height = h + 'px'; c.style.left = viewer.scrollLeft + 'px'; c.style.top = viewer.scrollTop + 'px';
 }
 function magicStart(e) {
   const p = S.pages[S.current], o = prefs.pen;
@@ -1767,7 +1770,7 @@ function drawMagic() {
   const pr = window.devicePixelRatio || 1, ctx = magicCv.getContext('2d');
   ctx.setTransform(pr, 0, 0, pr, -viewer.scrollLeft * pr, -viewer.scrollTop * pr); ctx.clearRect(viewer.scrollLeft, viewer.scrollTop, magicCv.width / pr, magicCv.height / pr);
   const now = performance.now();
-  if (now >= magicFadeAt + MAGIC_SWEEP + MAGIC_EACH) { magicStrokes = []; magicFadeAt = Infinity; return; }
+  if (now >= magicFadeAt + MAGIC_SWEEP + MAGIC_EACH || !magicStrokes.length) { magicStrokes = []; magicFadeAt = Infinity; parkOverlay(magicCv); return; }
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   const total = magicStrokes.reduce((n, st) => n + st.pts.length, 0) || 1;
   let seen = 0;
@@ -1831,7 +1834,7 @@ function drawSpot() {
     ctx.beginPath(); ctx.ellipse(spot.cx, spot.cy, Math.max(1, spot.rx - i * 2), Math.max(1, spot.ry - i * 2), 0, 0, Math.PI * 2); ctx.stroke();
   }
 }
-function closeSpot() { spot = null; spotDrag = null; spotCv.style.display = 'none'; }
+function closeSpot() { spot = null; spotDrag = null; parkOverlay(spotCv); }
 spotCv.addEventListener('pointerdown', e => {
   e.preventDefault(); e.stopPropagation();
   const [x, y] = contentPt(e), inside = ((x - spot.cx) / spot.rx) ** 2 + ((y - spot.cy) / spot.ry) ** 2 <= 1;
