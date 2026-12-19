@@ -211,7 +211,19 @@
 
   /* ---------- start screen ---------- */
   #start{position:absolute;top:0;bottom:0;left:0;right:var(--dockW);display:flex;align-items:center;justify-content:center;padding:24px;z-index:3}
-  .card{background:#fff;border-radius:18px;box-shadow:0 10px 40px rgba(0,0,0,.35);padding:32px;width:58.5%;min-width:min(560px,100%);max-height:100%;overflow:auto}
+  .card{background:#fff;border-radius:18px;box-shadow:0 10px 40px rgba(0,0,0,.35);padding:32px;width:58.5%;min-width:min(560px,100%);max-height:100%;overflow:hidden;display:flex;flex-direction:column;position:relative}
+  .card > h1,#startButtons,#supportNote,#startBack{flex:0 0 auto}
+  /* Recent Documents: when it's longer than the room left, it scrolls inside the box with round arrow buttons, no scroll bar */
+  #recentWrap{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+  #recentWrap .rbox{position:relative;flex:1 1 auto;min-height:0;display:flex}
+  #recentWrap .rlist{flex:1 1 auto;min-height:0;overflow-y:auto;scrollbar-width:none}
+  #recentWrap .rlist::-webkit-scrollbar{display:none}
+  #recentWrap .rarrow{position:absolute;right:4px;width:36px;height:36px;border-radius:50%;background:#fff;border:1px solid #c9d2dc;box-shadow:0 2px 7px rgba(0,0,0,.18);display:none;align-items:center;justify-content:center;cursor:pointer;padding:0;z-index:2;touch-action:none}
+  #recentWrap .rarrow.show{display:flex}
+  #recentWrap .rarrow:hover{background:#eef1f8}
+  #recentWrap .rarrow svg{width:20px;height:20px;fill:none;stroke:#0a2472;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+  #recentWrap .rarrow.up{top:2px}
+  #recentWrap .rarrow.dn{bottom:2px}
   .card h1{margin:0 0 18px;font-size:29px;display:flex;align-items:center;gap:12px}
   .card h1 .logo{width:40px;height:40px;object-fit:contain;flex:0 0 auto}
   @font-face{font-family:'Kaushan Script';src:url('fonts/KaushanScript.woff2') format('woff2');font-display:swap}   /* SIL Open Font License, see fonts/ */
@@ -2308,6 +2320,22 @@ async function listFolder() {
   if (!dirs.length && !pdfs.length) list.insertAdjacentHTML('beforeend', '<div class="msg">No PDFs in this folder.</div>');
 }
 // sel (optional) = { key, handle, path, name }: the row can be ticked in "Select several" mode.
+// Up/down arrows for the Recent Documents list: shown only when there's more in that direction.
+// A tap moves about three rows; holding keeps it moving. The mouse wheel and swiping still work too.
+function setupRecentArrows(rw) {
+  const list = rw.querySelector('.rlist'), up = rw.querySelector('.rarrow.up'), dn = rw.querySelector('.rarrow.dn');
+  const update = () => { up.classList.toggle('show', list.scrollTop > 2); dn.classList.toggle('show', list.scrollTop + list.clientHeight < list.scrollHeight - 2); };
+  const step = dir => { const row = list.querySelector('.row'); list.scrollBy({ top: dir * 3 * (row ? row.offsetHeight + 2 : 40), behavior: 'smooth' }); };
+  for (const [b, dir] of [[up, -1], [dn, 1]]) {
+    let t = 0;
+    const stop = () => { clearTimeout(t); clearInterval(t); t = 0; };
+    b.addEventListener('pointerdown', e => { e.preventDefault(); step(dir); t = setTimeout(() => { t = setInterval(() => step(dir), 180); }, 420); });
+    b.addEventListener('pointerup', stop); b.addEventListener('pointerleave', stop); b.addEventListener('pointercancel', stop);
+  }
+  list.addEventListener('scroll', update, { passive: true });
+  new ResizeObserver(update).observe(list);
+  requestAnimationFrame(update);
+}
 function addRow(parent, icon, label, fn, current, meta, sel) {
   const b = document.createElement('button'); b.className = 'row' + (current ? ' current' : '') + (sel && selected.has(sel.key) ? ' picked' : '');
   b.innerHTML = (sel ? '<span class="chk"></span>' : '') + icon + `<span class="name">${esc(label)}</span>` + (meta ? `<span class="meta">${esc(meta)}</span>` : '');
@@ -2404,8 +2432,12 @@ async function buildStart() {
   const rec = FS_API ? ((await idb.get('recent')) || []) : [];
   const rw = $('#recentWrap'); rw.innerHTML = '';
   if (rec.length) {
-    rw.insertAdjacentHTML('beforeend', '<h3 class="recentTitle">Recent Documents</h3>');
-    rec.slice(0, 20).forEach(r => addRow(rw, ICON.clock, r.name.replace(/\.pdf$/i, ''), () => openFromHandle(r.handle, r.path), false, r.path));
+    rw.insertAdjacentHTML('beforeend', '<h3 class="recentTitle">Recent Documents</h3><div class="rbox"><div class="rlist"></div>'
+      + '<button class="rarrow up" title="Scroll up"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>'
+      + '<button class="rarrow dn" title="Scroll down"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></div>');
+    const list = rw.querySelector('.rlist');
+    rec.slice(0, 20).forEach(r => addRow(list, ICON.clock, r.name.replace(/\.pdf$/i, ''), () => openFromHandle(r.handle, r.path), false, r.path));
+    setupRecentArrows(rw);
   }
   if (!FS_API) $('#supportNote').innerHTML = '<div class="note">This browser can\'t save back into your folder. Use Chrome or Edge on the SmartBoard to save over the original PDF. Here, Save will download a copy.</div>';
 }
