@@ -1881,7 +1881,7 @@ $('#magClose').onclick = closeMag;
 /* ---------- floating toolbar ----------
    An optional small bar of up to 4 favourite tools that you drag anywhere over the page by its grip.
    Which tools, and their order, are chosen with the gear next to "Floating toolbar" in the ☰ menu. */
-const FLOAT_DEFAULT = ['cal', 'eraser', 'hl'];
+const FLOAT_DEFAULT = ['cal', 'eraser', 'hl', 'color'];   // first use; once someone presses Apply, their own choice is kept
 const FLOAT_ITEMS = ['cal', 'pen', 'hl', 'line', 'arrow', 'magic', 'shape', 'eraser', 'hand', 'laser', 'color', 'undo', 'redo'];
 const floatName = k => ({ shape: 'Shapes', eraser: 'Eraser', color: 'Color', undo: 'Undo', redo: 'Redo' })[k] || TOOL_NAME[k];
 function floatIcon(k) {
