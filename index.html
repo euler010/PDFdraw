@@ -2331,7 +2331,15 @@ function setupRecentArrows(rw) {
     up.classList.toggle('show', scrolls); dn.classList.toggle('show', scrolls);
     up.disabled = list.scrollTop <= 2; dn.disabled = list.scrollTop + list.clientHeight >= list.scrollHeight - 2;
   };
-  const step = dir => { const row = list.querySelector('.row'); list.scrollBy({ top: dir * 3 * (row ? row.offsetHeight + 2 : 40), behavior: 'smooth' }); };
+  let target = null, anim = 0;
+  const step = dir => {   // a quick 0.15 s slide that starts moving straight away (fast at first, easing into place)
+    const row = list.querySelector('.row'), max = list.scrollHeight - list.clientHeight;
+    const from = list.scrollTop; target = Math.max(0, Math.min(max, (target == null ? from : target) + dir * 3 * (row ? row.offsetHeight + 2 : 40)));
+    const to = target, t0 = performance.now(); cancelAnimationFrame(anim);
+    const tick = now => { const k = Math.min(1, (now - t0) / 150), e = 1 - Math.pow(1 - k, 3);
+      list.scrollTop = from + (to - from) * e; if (k < 1) anim = requestAnimationFrame(tick); else target = null; };
+    anim = requestAnimationFrame(tick);
+  };
   for (const [b, dir] of [[up, -1], [dn, 1]]) {
     let t = 0;
     const stop = () => { clearTimeout(t); clearInterval(t); t = 0; };
