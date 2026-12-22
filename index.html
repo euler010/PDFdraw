@@ -507,7 +507,8 @@ const prefs = (() => {
   if (!v.ver) { p.autosave = 5; p.ver = 2; }   // first visit: autosave every 5 minutes
   if (p.ver < 3) { p.eraser = 18; p.ver = 3; }   // version 3: the small eraser is the default
   // earlier light colors move to their current versions in saved settings
-  const OLD_LIGHT = { '#7cf07c': '#65c774', '#a8d5a2': '#65c774', '#9fd88a': '#65c774', '#7cd3ff': '#7faefd', '#c9a3ff': '#c294fb', '#ff5fa2': '#ff8578' };
+  const OLD_LIGHT = { '#7cf07c': '#8dd195', '#a8d5a2': '#8dd195', '#9fd88a': '#8dd195', '#65c774': '#8dd195', '#7cd3ff': '#98bfff', '#7faefd': '#98bfff',
+    '#c9a3ff': '#cdacf8', '#c294fb': '#cdacf8', '#ff5fa2': '#fda296', '#ff8578': '#fda296' };
   for (const k of ['pen', 'hl']) if (p[k] && OLD_LIGHT[p[k].color]) p[k].color = OLD_LIGHT[p[k].color];
   if (OLD_LIGHT[p.shapeFillColor]) p.shapeFillColor = OLD_LIGHT[p.shapeFillColor];
   if (p.ver < 4) { if (p.autosave === 1 && !p.autosaveChosen) p.autosave = 5; p.ver = 4; }   // version 4: 5 minutes replaces the old 1-minute default (once); a choice made in the menu is kept from then on
@@ -518,12 +519,12 @@ const prefs = (() => {
   return p;
 })();
 
-// The four light colors share their dark partner's exact hue, with the same lightness and strength (OKLCH L 0.75, C 0.15).
-const COLORS = ['#d42020', '#e66a00', '#ffe600', '#65c774', '#138a36',
-  '#7faefd', '#1a5fd0', '#7b2cbf', '#c294fb', '#ff8578',
+// The four light colors share their dark partner's exact hue, with the same lightness and strength (OKLCH L 0.80, C 0.11).
+const COLORS = ['#d42020', '#e66a00', '#ffe600', '#8dd195', '#138a36',
+  '#98bfff', '#1a5fd0', '#7b2cbf', '#cdacf8', '#fda296',
   '#8b5a2b', '#ffffff', '#b4bac2', '#555b63', '#111111'];   // rainbow order, then brown and the neutrals (5 per row)
-const COLOR_NAMES = { '#d42020': 'Red', '#e66a00': 'Orange', '#ffe600': 'Yellow', '#65c774': 'Light green', '#138a36': 'Green',
-  '#7faefd': 'Light blue', '#1a5fd0': 'Blue', '#7b2cbf': 'Purple', '#c294fb': 'Light purple', '#ff8578': 'Light red',
+const COLOR_NAMES = { '#d42020': 'Red', '#e66a00': 'Orange', '#ffe600': 'Yellow', '#8dd195': 'Light green', '#138a36': 'Green',
+  '#98bfff': 'Light blue', '#1a5fd0': 'Blue', '#7b2cbf': 'Purple', '#cdacf8': 'Light purple', '#fda296': 'Light red',
   '#8b5a2b': 'Brown', '#111111': 'Black', '#555b63': 'Dark grey', '#b4bac2': 'Light grey', '#ffffff': 'White' };
 const WIDTHS = { pen: [1, 2, 3.5, 6], hl: [9, 16, 26] };   // PDF points (1/72 inch)
 
