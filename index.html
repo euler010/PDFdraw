@@ -499,6 +499,8 @@ const prefs = (() => {
   const p = Object.assign({}, defaults, v);
   if (!v.ver) { p.autosave = 5; p.ver = 2; }   // first visit: autosave every 5 minutes
   if (p.ver < 3) { p.eraser = 18; p.ver = 3; }   // version 3: the small eraser is the default
+  for (const k of ['pen', 'hl']) if (p[k] && p[k].color === '#7cf07c') p[k].color = '#a8d5a2';   // the old mint light green became sage
+  if (p.shapeFillColor === '#7cf07c') p.shapeFillColor = '#a8d5a2';
   if (p.ver < 4) { if (p.autosave === 1 && !p.autosaveChosen) p.autosave = 5; p.ver = 4; }   // version 4: 5 minutes replaces the old 1-minute default (once); a choice made in the menu is kept from then on
   p.dock = Object.assign({}, defaults.dock, v.dock);
   if (p.dock.side === 'right' && p.dock.x < 30) p.dock.x = 34;   // keep clear of the scrollbar
@@ -507,10 +509,10 @@ const prefs = (() => {
   return p;
 })();
 
-const COLORS = ['#d42020', '#e66a00', '#ffe600', '#7cf07c', '#138a36',
+const COLORS = ['#d42020', '#e66a00', '#ffe600', '#a8d5a2', '#138a36',
   '#7cd3ff', '#1a5fd0', '#7b2cbf', '#c9a3ff', '#ff5fa2',
   '#8b5a2b', '#ffffff', '#b4bac2', '#555b63', '#111111'];   // rainbow order, then brown and the neutrals (5 per row)
-const COLOR_NAMES = { '#d42020': 'Red', '#e66a00': 'Orange', '#ffe600': 'Yellow', '#7cf07c': 'Light green', '#138a36': 'Green',
+const COLOR_NAMES = { '#d42020': 'Red', '#e66a00': 'Orange', '#ffe600': 'Yellow', '#a8d5a2': 'Light green', '#138a36': 'Green',
   '#7cd3ff': 'Light blue', '#1a5fd0': 'Blue', '#7b2cbf': 'Purple', '#c9a3ff': 'Lavender', '#ff5fa2': 'Pink',
   '#8b5a2b': 'Brown', '#111111': 'Black', '#555b63': 'Dark grey', '#b4bac2': 'Light grey', '#ffffff': 'White' };
 const WIDTHS = { pen: [1, 2, 3.5, 6], hl: [9, 16, 26] };   // PDF points (1/72 inch)
