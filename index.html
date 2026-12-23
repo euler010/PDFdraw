@@ -284,6 +284,9 @@
   #fileList::-webkit-scrollbar-thumb{background:#a9b8c8;border-radius:8px;border:3px solid #eef2f6}
   #fileList .row{height:32px;padding:0 8px;gap:8px;font-size:14px;border-radius:6px;min-width:0;max-width:430px}
   #fileList .row svg{width:17px;height:17px}
+  #fileList .row.uprow{justify-self:start;width:auto;background:#eef1f5;border:1px solid #cfd7e0;padding:0 14px 0 10px;font-weight:600;color:#0a2472}   /* stands apart from the files */
+  #fileList .row.uprow svg{stroke:#0a2472}
+  #fileList .row.uprow:hover{background:#e2e8f0}
   #fileList .row .name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
   #fileList .row .meta{display:none}
   #fileList .sub,#fileList .msg{margin:0;height:32px;display:flex;align-items:center;padding:0 8px;font-size:12px}
@@ -2328,7 +2331,7 @@ async function listFolder() {
   dirs.sort((a, b) => coll.compare(a.name, b.name)); pdfs.sort((a, b) => coll.compare(a.name, b.name));
   list.innerHTML = '';
   const path = folderStack.map(h => h.name).join('/');
-  if (folderStack.length > 1) addRow(list, ICON.up, 'Up one folder', () => { folderStack.pop(); listFolder(); });
+  if (folderStack.length > 1) addRow(list, ICON.up, 'Up one folder', () => { folderStack.pop(); listFolder(); }).classList.add('uprow');
   dirs.forEach(h => addRow(list, ICON.folder, h.name, () => { folderStack.push(h); listFolder(); }));
   pdfs.forEach(h => addRow(list, ICON.pdf, h.name.replace(/\.pdf$/i, ''), () => openFromHandle(h, path), docs.some(D => D.key === path + '/' + h.name), null,
     { key: path + '/' + h.name, handle: h, path, name: h.name }));
